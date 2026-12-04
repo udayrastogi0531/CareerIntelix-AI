@@ -1,0 +1,10 @@
+flowchart TD
+  Src["Resume Data or Manual TeX Editor"] --> Esc["Escape Uploaded Plain Text\n(\textbackslash, &, %, #)"]
+  Esc --> Val["validateLatexSource()\nBlock \write18, \input, \openout"]
+  Val -->|Unsafe Command| Reject["HTTP 400 LATEX_FORBIDDEN_COMMAND"]
+  Val -->|Safe Source| Target{LATEX_COMPILE_URL\nConfigured?}
+  Target -->|Yes| Remote["POST Remote Isolated Container\nBearer Token + 45s Timeout"]
+  Target -->|No| Local{LATEX_ALLOW_LOCAL == true?}
+  Local -->|true| Bin["Spawn Local Tectonic Binary"]
+  Local -->|false| Err503["HTTP 503 LATEX_LOCAL_DISABLED"]
+  Remote & Bin --> PDF["Return Base64 PDF + Page Count / Line Errors"]

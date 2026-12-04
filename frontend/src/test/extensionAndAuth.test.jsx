@@ -71,4 +71,35 @@ describe("Release C Batch C4-C5: Extension Tokens, Password Strength & Data Expo
     fireEvent.click(screen.getByRole("button", { name: /Authorize Chrome Extension/i }));
     await waitFor(() => expect(screen.getByText("ciext_mocked123456")).toBeInTheDocument());
   });
+
+  it("AuthPage completes Google OAuth callback when code and state query params are present", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({
+      data: {
+        providers: [
+          { id: "google", label: "Google", configured: true },
+          { id: "github", label: "GitHub", configured: false }
+        ]
+      }
+    });
+    const postSpy = vi.spyOn(api, "post").mockResolvedValue({
+      data: {
+        success: true,
+        token: "jwt-oauth-test-token",
+        user: { id: "u-oauth", name: "OAuth User", email: "oauth@test.com", isVerified: true }
+      }
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/auth?code=auth-code-123&state=signed-state-456"]}>
+        <AuthPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() =>
+      expect(postSpy).toHaveBeenCalledWith("/auth/oauth/google/callback", {
+        code: "auth-code-123",
+        state: "signed-state-456"
+      })
+    );
+  });
 });

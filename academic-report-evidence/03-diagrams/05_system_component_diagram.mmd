@@ -1,0 +1,19 @@
+flowchart LR
+  subgraph FE["React Frontend Components"]
+    Auth["AuthContext & ProtectedRoute"]
+    Nav["Navbar, MobileBottomNav, FloatingCoach"]
+    ResUI["Builder, Upload, Templates, LaTeX Studio"]
+    AnaUI["ATS Analyzer, Job Match, Cover Letter, Tracker"]
+    IntUI["GitHub, LinkedIn, Unified Profile, Readiness, Roadmap"]
+    PreUI["Mock Interview, Coach + Knowledge Base, History, Dashboard"]
+  end
+  Client["Axios HTTP Client + JWT Interceptor"]
+  subgraph BE["Express REST Modules"]
+    AuthR["/api/auth, /api/profile, /api/dashboard"]
+    ResR["/api/resumes, /api/latex, /api/copilot"]
+    AnaR["/api/analysis, /api/job, /api/jobs"]
+    IntR["/api/github, /api/linkedin, /api/intelligence, /api/readiness, /api/roadmaps"]
+    PreR["/api/interviews, /api/coach, /api/knowledge"]
+  end
+  FE --> Client
+  Client --> AuthR & ResR & AnaR & IntR & PreR

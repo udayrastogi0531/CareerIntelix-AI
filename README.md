@@ -1,4 +1,4 @@
-# CareerIntelix AI (formerly SkillSync AI / AI Career Copilot)
+# CareerIntelix AI 
 
 <div align="center">
   

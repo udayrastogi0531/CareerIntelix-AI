@@ -1,0 +1,8 @@
+flowchart LR
+  Res[("Resume Document")] --> P31(("3.1 Flatten Text &\nCollect Skills"))
+  JD["Raw / URL Job Description"] --> P32(("3.2 Parse JD Sections\n& Required Skills"))
+  Dict[("skillDictionary.js")] --> P31 & P32
+  P31 & P32 --> P33(("3.3 Compare Skill Sets\n& Req. Coverage"))
+  P33 --> P34(("3.4 Renormalize Weights\n& Compute 0-100 Score"))
+  P34 --> P35(("3.5 Optional Gemini\nNarrative Explanation"))
+  P34 & P35 --> Out[("Persisted Analysis +\nSHA-256 inputHash")]

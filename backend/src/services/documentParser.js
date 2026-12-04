@@ -92,7 +92,6 @@ export const createParseLimiter = ({ concurrency = LIMITS.concurrency, waitMs = 
         if (index !== -1) queue.splice(index, 1);
         reject(new DocumentParseError("Other documents are being processed. Try again shortly.", "DOCUMENT_BUSY", 503));
       }, waitMs);
-      entry.timer.unref?.();
       queue.push(entry);
     });
 

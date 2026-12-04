@@ -1,0 +1,16 @@
+{
+  "name": "CareerIntelix AI",
+  "short_name": "CareerIntelix",
+  "description": "Integrated generative AI career intelligence for multiplatform profile analysis, readiness assessment, and personalized skill development.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

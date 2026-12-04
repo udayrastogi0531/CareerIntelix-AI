@@ -1,0 +1,7 @@
+flowchart LR
+  Candidate["Candidate User"] -->|Profile, Resumes, JDs, Notes, Answers| Sys(("0.0\nCareerIntelix AI\nPlatform"))
+  Sys -->|ATS Reports, Match Matrix, Readiness Score, Roadmaps, PDF, Coaching| Candidate
+  Sys <-->|Prompts / JSON / Embeddings| Gemini["Google Gemini API"]
+  Sys <-->|Public Repos & Languages| GitHub["GitHub REST API"]
+  Sys <-->|Safe URL Posting HTML| Web["Job Posting Servers"]
+  Sys <-->|LaTeX -> PDF Bytes| TeX["Isolated Tectonic Compiler"]

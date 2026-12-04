@@ -1,0 +1,57 @@
+# Testing, Quality Assurance & Security Audit Report
+
+---
+
+## 1. Phase 10 — Executed Test Results & QA Matrix
+
+All automated checks below were **freshly executed during this audit** on December 3, 2026 (`Node v24.15.0`, `npm 11.12.1`, local `Tectonic 0.17.0`, local `Tesseract-OCR`). No live Gemini API calls, Resend dispatches, or Docker builds were triggered to prevent external API costs or environment mutations.
+
+### 1.1 Observed Test & Build Matrix
+
+| Test Category | Total | Passed | Failed | Skipped | Not Run | Evidence & Verification Scope |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Backend Unit Tests (Deterministic Engines & Security)** | 80 | **80** | 0 | 0 | 0 | `cd backend && npm test`: `aiErrors.test.js` (5), `atsEngine.test.js` (9), `dbUri.test.js` (5), `documentParser.test.js` (14), `emailSender.test.js` (6, mocked axios), `jdParser.test.js` (9), `jobFetchService.test.js` (2), `jobMatchEngine.test.js` (5), `latex.test.js` (8), `latexRemote.test.js` (5, mocked HTTP), `skillDictionary.test.js` (6), `ssrfGuard.test.js` (6) |
+| **Backend OCR Tests (Worker + Local Tesseract Binary)** | 17 | **17** | 0 | 0 | 0 | `ocr.test.js` (17/17 passed using real local `C:\Program Files\Tesseract-OCR\tesseract.exe` + `ocrRasterWorker.js`) |
+| **Backend API Integration Tests (In-Memory MongoDB)** | 29 | **29** | 0 | 0 | 0 | `api.integration.test.js` (29/29 passed via `supertest` + `mongodb-memory-server` + real local `tectonic.exe`; AI calls asserted to fail honestly with `503 AI_AUTH_FAILED` using `"invalid-test-key"`) |
+| **Total `backend` `npm test` Suite** | **126** | **126** | **0** | **0** | **0** | Duration: `48,327.9 ms` (`exit code 0`). Note: Mocked/stubbed AI, email, and remote-compiler boundaries |
+| **Mock Interview API Tests** | 0 | 0 | 0 | 0 | **All** | **No test file covers `/api/interviews/*` or `interviewService.js`!** |
+| **Frontend Production Build** | 1 | **1** | 0 | 0 | 0 | `cd frontend && npm run build` (`vite build` v5.4.21): `3325` modules transformed in `28.98 s` (`dist/` built; chunk warning `index-B8Itoq8D.js` `502.80 kB`) |
+| **Frontend Unit / Component / E2E Browser Tests** | 0 | 0 | 0 | 0 | **All** | **No frontend test runner (Vitest/Jest/Playwright/Cypress) exists in `frontend/package.json`** |
+| **Linting & Type Checking** | 0 | 0 | 0 | 0 | **All** | `backend/package.json` `"lint"` is a stub echo; zero `.eslintrc*` or `tsconfig.json` files exist |
+| **Live AI Provider Verification (`npm run verify:ai`)** | 5 | 0 | 0 | 0 | **5** | **NOT RUN** in this audit per strict instruction to avoid incurring external Gemini API costs (`GEMINI_API_KEY` free tier is 20 req/day) |
+| **Live E2E / Persistence / Deploy Scripts** | — | — | — | — | **All** | `verify:e2e`, `verify:persistence`, `verify:deploy` **NOT RUN** (require live server + MongoDB + Gemini cost) |
+| **Isolated Docker LaTeX Container (`latex-compiler/verify.mjs`)** | 17 | 0 | 0 | 0 | **17** | **NOT RUN** in this audit (Docker container not started in read-only audit) |
+
+### 1.2 Mocked AI Tests vs. Live AI Verification
+
+- **Important Distinction:** The `126/126` passing tests **do not verify live Gemini output quality**. Instead, `api.integration.test.js` intentionally sets `GEMINI_API_KEY="invalid-test-key"` to verify that AI failures return `503 AI_AUTH_FAILED` without fabricating results, and `knowledgeService` falls back to `lexical` retrieval when `text-embedding-004` fails.
+- Live Gemini generation remains **UNVERIFIED** in this audit session (prior results in `IMPLEMENTATION_REPORT.md` §15.2 from 2026-10-23 cannot be claimed as current without re-running).
+
+---
+
+## 2. Phase 11 — Security & Privacy Audit
+
+### 2.1 Existing Strong Security Controls (Verified in Code)
+
+- **Password Hashing:** `bcryptjs` (10 salt rounds); reset tokens SHA-256 hashed in MongoDB (`authService.js:21,68`).
+- **SSRF Protection (`ssrfGuard.js`):** Validates protocol (`http`/`https`), ports (`80`/`443`), rejects credentials in URL, blocks `localhost`/`.local`/`.internal`/metadata hostnames, rejects private/loopback/link-local/CGNAT/IPv6-mapped IPv4 ranges, pins resolved DNS addresses in `axios` `lookup`, and re-validates every redirect hop (`MAX_REDIRECTS=3`, `maxRedirects=0`).
+- **Untrusted File Ingestion (`pdfSecurityMiddleware.js`, `documentParser.js`):** Inspects magic bytes (`%PDF`, ZIP `PK`, plain text non-binary), rejects encrypted PDFs, inspects DOCX central directory for ZIP64/entry-count/`>64 MB` expansion/`>120x` ratio before inflation, parses in a `192 MB` heap-capped `worker_threads` worker with `10 s` timeout and `concurrency = 1`.
+- **OCR Boundary (`ocrService.js`, `ocrRasterWorker.js`):** Clamps page render canvas to `6 Mpx`, `<=5 pages`, spawns `tesseract` with `shell: false`, strict regex-validated `OCR_LANG` and `TESSERACT_BIN`, allowlisted child `env` (verified by test that `GEMINI_API_KEY` never leaks to child), `stdin`/`stdout` streaming (no temp files), `2 MB` stdout cap, `30 s` total deadline.
+- **LaTeX Sandboxing (`latexService.js`, `latex-compiler/server.mjs`):** Rejects `\write18`, `\csname`, `\endcsname`, `\input`, `\include`, `\openin`, `\openout`, `\read`, `\immediate`, `\directlua`, `\special`, `\includegraphics`, `shellesc`/`minted`/`pythontex`/`filecontents`, restricts `\usepackage` to 26 allowlisted packages, validates `\href` schemes, strips comments, runs `--untrusted` / `-no-shell-escape`, and Docker container uses read-only rootfs, `cap_drop: ALL`, `no-new-privileges`, 512 MiB RAM, 64 PIDs, internal-only network.
+- **CORS & Rate Limiting (`app.js`):** No wildcard `*.vercel.app`/`*.onrender.com` origins; 4 `express-rate-limit` zones; `helmet()`; strict `userId` scoping on DB queries; `resumeService` editable field allowlist preventing mass assignment.
+
+### 2.2 Security & Privacy Vulnerabilities Found
+
+| Severity | Finding | Evidence | Risk & Remediation |
+| --- | --- | --- | --- |
+| **CRITICAL** | **`forgotPassword` Returns Raw `resetUrl` (Reset Token) in API Response** | `backend/src/controllers/authController.js:343–348` (`res.json({ ..., resetUrl, email: user.email })`); `ForgotPasswordPage.jsx:24–26` | **Account Takeover Risk:** Anyone who knows a user's email can call `POST /api/auth/forgot-password` and receive the live 1-hour `resetUrl` with raw `token` directly in the HTTP response—completely bypassing email ownership! Even if intended for dev, there is **no `NODE_ENV !== "production"` guard**! **Remediation:** Never return `resetUrl` in HTTP responses in production (log to stdout only in `development` if email is unconfigured), and return a generic `200` message even when the email does not exist (preventing account enumeration). |
+| **CRITICAL** | **Critical & High Known Dependency Vulnerabilities (`npm audit`)** | `backend` (`npm audit --omit=dev`): **13 vulns** (`2 critical`: `mongoose 8.0.0–8.24.6`, `proxy-addr`; `9 high`: `axios`, `nodemailer`, `body-parser`, `path-to-regexp`, `undici`, `@xmldom/xmldom`, `follow-redirects`, `form-data`, `ip-address`; `2 moderate`). `frontend`: **8 vulns** (`4 high`: `axios`, `follow-redirects`, `form-data`; `4 moderate`: `@remix-run/router`, `dompurify`, `fflate`). | Prototype pollution, ReDoS, SSRF/proxy-bypass, and IP spoofing advisories in installed versions (e.g., `mongoose` `sanitizeFilter`/prototype pollution, `proxy-addr` IPv4-mapped IPv6 bypass under `trust proxy = 1`). **Remediation:** Remove unused `nodemailer` from `backend/package.json`; run `npm audit fix` / upgrade `mongoose`, `express` (`proxy-addr`/`body-parser`/`path-to-regexp`), `axios`, `react-router-dom`, and `jspdf` (`dompurify`/`fflate`), then re-run full tests. |
+| **HIGH** | **Stored XSS in Unused Portfolio HTML Generator** | `backend/src/controllers/portfolioController.js:17` | Interpolates `resume.fullName`, `email`, `phone`, `summary`, and `skills` directly into raw HTML (`<h1>${resume.fullName}</h1>`) without HTML entity escaping. **Remediation:** Escape all fields with an HTML-escape helper or remove the dead endpoint until secured. |
+| **MEDIUM** | **JWT Stored in `localStorage` & Never Checked for Expiry Client-Side** | `frontend/src/context/AuthContext.jsx:7,44`, `frontend/src/api/client.js:10` | Any XSS vulnerability can read `career_copilot_token` from `localStorage`. **Remediation:** Consider `HttpOnly; Secure; SameSite=Lax` cookies for production; at minimum ensure strict CSP headers and zero unsafe HTML sinks. |
+| **MEDIUM** | **User Profile & Portfolio URLs Lack Scheme Validation (`javascript:` risk)** | `backend/src/services/profileService.js:39–62`, `jobService.js:10,42` | `photoUrl`, `linkedin`, `github`, `portfolio`, and `jobUrl` accept arbitrary strings (`javascript:alert(1)`). If rendered into `<a href>` or `<img src>`, can trigger XSS. **Remediation:** Validate `https?://` scheme before persisting URLs. |
+| **MEDIUM** | **Prompt Injection Delimiter Escape Risk & PII Sent to Gemini** | `backend/src/services/aiService.js:183,211–221`; `coachController.js:448–461` | `<untrusted_resume>` wrapper does not strip or escape literal `</untrusted_resume>` inside user text. Also, user's `fullName`, work history, education, and career stats are transmitted to external Google Gemini API without an explicit in-app AI data-processing consent toggle. **Remediation:** Strip/neutralize closing tag sequences in `untrusted()`, redact/anonymize `fullName` before sending to Gemini where unnecessary, and add an explicit AI consent notice/setting. |
+| **MEDIUM** | **Unauthenticated/Weak Rate-Limit Coverage on Email Verification & Reset Endpoints** | `backend/src/app.js:97–99` | `authLimiter` applies to `/login`, `/signup`, `/forgot-password`, **not** `/resend-verification` or `/reset-password` (which only hit `generalLimiter` 200/min), and `verificationToken` is stored in plaintext in MongoDB (`User.js:24`). **Remediation:** Apply `authLimiter` to all `/api/auth/*` routes and SHA-256 hash `verificationToken` like `resetPasswordToken`. |
+| **MEDIUM** | **No Account/Data Deletion & Incomplete Cascade on Resume Delete** | `backend/src/services/resumeService.js:237–240` | Deleting a resume deletes `Analysis` and `InterviewSession` but leaves `ResumeVersion` and `CoverLetter` records behind. There is no `DELETE /api/profile` endpoint for user data erasure (GDPR gap despite `LandingPage` claiming `"GDPR Aligned"`). |
+| **LOW** | **LaTeX Comment Stripping Regex Edge Case & `dangerouslySetInnerHTML`** | `latexService.js:103`, `CareerCoachPage.jsx:144`, `LatexStudioPage.jsx:693` | `CareerCoachPage` and `latexHighlight.js` escape `<`/`>`/`&` before injecting `<span>`/`<strong>`/`<code>`, mitigating XSS, though replacing `dangerouslySetInnerHTML` with React JSX nodes is cleaner defense-in-depth. In `latexService.js:103`, `(?<!\\)%` treats `\\%` (escaped backslash + comment) conservatively; `\\csname` is blocked, preventing dynamic macro bypass. |
+| **LOW** | **No Explicit Professional Profile Consent for Future LinkedIn/GitHub Analysis** | `ProfilePage.jsx` | When multiplatform analysis is added, fetching external profiles requires explicit user consent and public-API-only compliance (no LinkedIn credentialed scraping). |
+| **INFO** | **Misleading Compliance Claims on Landing Page** | `frontend/src/pages/LandingPage.jsx:56` | Claims `"SOC2 Certified"`, `"GDPR Aligned"` without actual SOC2 audit or GDPR erasure endpoints. Remove unverified compliance badges before academic/public presentation. |

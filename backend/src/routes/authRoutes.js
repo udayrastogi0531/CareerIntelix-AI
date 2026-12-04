@@ -4,6 +4,7 @@ import {
   forgotPassword,
   listExtensionTokensController,
   login,
+  oauthCallbackController,
   oauthProvidersController,
   oauthStartController,
   resendVerificationController,
@@ -27,6 +28,7 @@ router.post("/resend-verification", resendVerificationController);
 
 router.get("/oauth/providers", oauthProvidersController);
 router.get("/oauth/:provider", oauthStartController);
+router.post("/oauth/:provider/callback", oauthCallbackController);
 
 router.get("/extension-tokens", protect, listExtensionTokensController);
 router.post("/extension-tokens", protect, createExtensionTokenController);

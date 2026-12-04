@@ -1,0 +1,10 @@
+flowchart LR
+  User["Candidate Browser\nReact 18 + Vite 5 + Tailwind"] -->|HTTPS REST + JWT| API["Express 4.21 API Server\nHelmet + CORS + Limiters"]
+  API -->|Mongoose ODM| DB[("MongoDB\n16 Collections")]
+  API -->|Deterministic Scoring| Engines["ATS, JD Parser, Job Match,\nSkill Graph, Readiness, Roadmap"]
+  API -->|Schema-Validated JSON| Gemini["Google Gemini API\ngemini-2.5-flash & text-embedding-004"]
+  API -->|Public REST| GitHub["GitHub Public REST API"]
+  API -->|SSRF IP-Pinned Fetch| WebJD["External Job Posting URLs"]
+  API -->|POST /compile + Bearer| TeX["Isolated LaTeX Compiler\nTectonic 0.17.0"]
+  API -->|Transactional Email| Resend["Resend Email API"]
+  API -->|Optional Child CLI| OCR["Tesseract OCR + PDF.js Canvas"]

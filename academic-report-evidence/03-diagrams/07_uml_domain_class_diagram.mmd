@@ -1,0 +1,51 @@
+classDiagram
+  class User {
+    +ObjectId _id
+    +String name
+    +String email
+    +Boolean isVerified
+    +Object personalization
+    +Object profile
+    +deleteUserAccount()
+  }
+  class Resume {
+    +ObjectId _id
+    +ObjectId userId
+    +String title
+    +String[] skills
+    +String templateId
+    +String latexSource
+    +String parsedTextSource
+  }
+  class ResumeVersion {
+    +ObjectId resumeId
+    +String label
+    +Object snapshot
+  }
+  class Analysis {
+    +String analysisType
+    +Object result
+    +String inputHash
+  }
+  class UnifiedProfileSnapshot {
+    +Number connectedProfileCount
+    +Array canonicalSkillGraph
+    +String[] multiSourceSkills
+  }
+  class CareerReadinessAssessment {
+    +Number overallScore
+    +Boolean insufficientEvidence
+    +Array dimensions
+    +Array excludedDimensions
+  }
+  class LearningRoadmap {
+    +String targetRole
+    +Number completionPercent
+    +Array milestones
+  }
+  User "1" --> "0..*" Resume
+  Resume "1" --> "0..*" ResumeVersion
+  User "1" --> "0..*" Analysis
+  User "1" --> "0..*" UnifiedProfileSnapshot
+  User "1" --> "0..*" CareerReadinessAssessment
+  User "1" --> "0..*" LearningRoadmap

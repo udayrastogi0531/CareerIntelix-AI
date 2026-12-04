@@ -71,9 +71,10 @@ export const AuthProvider = ({ children }) => {
       login,
       register,
       logout,
+      setSession,
       checkVerificationStatus
     }),
-    [token, user, login, register, logout, checkVerificationStatus]
+    [token, user, login, register, logout, setSession, checkVerificationStatus]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

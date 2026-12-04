@@ -1,0 +1,7 @@
+flowchart LR
+  Users["End Users (HTTPS)"] --> Vercel["Vercel Static CDN\nfrontend/vercel.json SPA Rewrites"]
+  Vercel -->|API Requests + CORS| Render["Render Web Service\nrender.yaml + /api/health/ready"]
+  Render -->|TLS Connection| Atlas[("MongoDB Atlas Cluster")]
+  Render -->|Internal Bearer HTTP| TexDock["Private Isolated Container\nTectonic Read-Only Rootfs + No Egress"]
+  Render -->|HTTPS API| Gemini["Google Gemini API"]
+  Render -->|Verified Domain SMTP/API| Resend["Resend Transactional Email"]

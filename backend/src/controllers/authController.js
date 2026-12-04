@@ -1,15 +1,20 @@
+import axios from "axios";
 import crypto from "crypto";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { env } from "../config/env.js";
 import { ExtensionToken } from "../models/ExtensionToken.js";
 import {
+  createOAuthState,
   createPasswordResetToken,
   createResendVerificationToken,
+  findOrLinkOAuthUser,
   loginUser,
   registerUser,
   resetPassword,
   validateResetToken,
   verifyEmailByToken,
+  verifyGoogleIdToken,
+  verifyOAuthState,
   buildAuthResponse
 } from "../services/authService.js";
 import { sendEmail } from "../utils/emailSender.js";
@@ -287,6 +292,20 @@ export const oauthProvidersController = asyncHandler(async (_req, res) => {
   });
 });
 
+const resolveAllowedClientOrigin = (req) => {
+  const cleanDefault = String(env.clientUrl || "http://localhost:5180").replace(/\/+$/, "");
+  const origin = String(req.headers.origin || "").replace(/\/+$/, "");
+  if (!origin) return cleanDefault;
+  const configured = new Set(
+    [cleanDefault, ...String(env.allowedOrigins || "").split(",")]
+      .map((item) => item.trim().replace(/\/+$/, ""))
+      .filter(Boolean)
+  );
+  if (configured.has(origin)) return origin;
+  if (env.nodeEnv !== "production" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/i.test(origin)) return origin;
+  return cleanDefault;
+};
+
 export const oauthStartController = asyncHandler(async (req, res) => {
   const provider = String(req.params.provider || "").toLowerCase();
   if (!["google", "github"].includes(provider)) {
@@ -306,14 +325,69 @@ export const oauthStartController = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  const state = crypto.randomBytes(24).toString("hex");
-  const redirectUri = `${env.clientUrl}/auth?oauth=${provider}&state=${state}`;
+  const clientOrigin = resolveAllowedClientOrigin(req);
+  const redirectUri = `${clientOrigin}/auth`;
+  const state = createOAuthState({ provider, redirectUri });
   if (provider === "google") {
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.googleClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${state}`;
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.googleClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${encodeURIComponent(state)}&prompt=select_account`;
     return res.json({ success: true, provider, authUrl, state });
   }
-  const authUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(env.githubOauthClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=read:user%20user:email&state=${state}`;
+  const authUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(env.githubOauthClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=read:user%20user:email&state=${encodeURIComponent(state)}`;
   return res.json({ success: true, provider, authUrl, state });
+});
+
+export const oauthCallbackController = asyncHandler(async (req, res) => {
+  const provider = String(req.params.provider || "").toLowerCase();
+  if (provider !== "google") {
+    res.status(404);
+    throw new Error("Unsupported OAuth callback provider");
+  }
+
+  if (!env.googleClientId || !env.googleClientSecret) {
+    res.status(501);
+    const err = new Error("Google OAuth SSO is not configured on this server.");
+    err.code = "OAUTH_NOT_CONFIGURED";
+    throw err;
+  }
+
+  const { code, state, credential } = req.body || {};
+  let idToken = String(credential || "").trim();
+
+  if (!idToken) {
+    if (!code) {
+      res.status(400);
+      throw new Error("Authorization code is required.");
+    }
+    const decodedState = verifyOAuthState({ state, provider: "google" });
+    try {
+      const formBody = new URLSearchParams({
+        code: String(code),
+        client_id: env.googleClientId,
+        client_secret: env.googleClientSecret,
+        redirect_uri: decodedState.redirectUri,
+        grant_type: "authorization_code"
+      });
+      const tokenResp = await axios.post("https://oauth2.googleapis.com/token", formBody.toString(), {
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        timeout: 10000
+      });
+      idToken = String(tokenResp.data?.id_token || "").trim();
+    } catch {
+      res.status(401);
+      throw new Error("Failed to exchange Google authorization code.");
+    }
+  }
+
+  const claims = await verifyGoogleIdToken(idToken);
+  const authPayload = await findOrLinkOAuthUser({
+    provider: "google",
+    subjectId: claims.sub,
+    email: claims.email,
+    name: claims.name,
+    picture: claims.picture || ""
+  });
+
+  res.json({ success: true, ...authPayload });
 });
 
 export const listExtensionTokensController = asyncHandler(async (req, res) => {

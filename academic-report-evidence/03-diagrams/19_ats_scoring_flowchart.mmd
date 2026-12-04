@@ -1,0 +1,8 @@
+flowchart TD
+  In["Inputs: Canonical Resume + Optional Job Description"] --> Mode{JD Supplied?}
+  Mode -->|Yes| D9["Evaluate 9 Dimensions:\nRequired Skills 0.28, Keywords 0.20, Exp 0.15,\nPreferred 0.08, Role 0.08, Sections 0.06,\nFormatting 0.06, Achievements 0.05, Edu 0.04"]
+  Mode -->|Resume-Only| D4["Evaluate 4 Dimensions:\nExp 0.15, Sections 0.06,\nFormatting 0.06, Achievements 0.05"]
+  D9 & D4 --> Filter["Filter Non-Null Applicable Dimensions"]
+  Filter --> SumW["W_total = Sum(weight_i for applicable i)"]
+  SumW --> Formula["Score = Round(Sum(score_i * weight_i) / W_total)"]
+  Formula --> Hash["Compute SHA-256 inputHash for Reproducibility"]

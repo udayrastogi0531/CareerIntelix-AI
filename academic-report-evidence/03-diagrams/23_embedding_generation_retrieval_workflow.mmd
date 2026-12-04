@@ -1,0 +1,7 @@
+flowchart TD
+  Start["Ingest / Query Trigger"] --> Check{"embedText Succeeds?"}
+  Check -->|Yes| Hybrid["Compute Cosine Similarity(q_vec, c_vec)\nCombine with Lexical Term Overlap Score"]
+  Check -->|No AI_EMBEDDING_FAILED| Lexical["Score Chunks by Normalized\nQuery Term Coverage Ratio"]
+  Hybrid --> LabelH["Tag retrieval = 'vector+lexical'"]
+  Lexical --> LabelL["Tag retrieval = 'lexical'"]
+  LabelH & LabelL --> TopK["Select Top-K Chunks & Format Source Excerpts"]

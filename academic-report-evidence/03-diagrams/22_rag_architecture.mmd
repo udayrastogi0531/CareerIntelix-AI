@@ -1,0 +1,8 @@
+flowchart LR
+  Notes["Curated Guidance (userId: null)\n& User Uploaded Notes (userId: owner)"] --> Chunk["chunkText(900 chars, 150 overlap)"]
+  Chunk --> Emb["embedText() via text-embedding-004"]
+  Emb -->|Success| VecDB[("KnowledgeChunk\nembedding + userId")]
+  Emb -->|Unavailable| LexDB[("KnowledgeChunk\nembedded=false")]
+  Query["Coach Question + userId"] --> Filter["DB Query Filter:\n{ $or: [{userId: null}, {userId}] }"]
+  VecDB & LexDB --> Filter --> Rank["Cosine Vector + Lexical Ranker\n(or Lexical Fallback)"]
+  Rank --> Cite["Top Sources Passed inside\n<untrusted_retrieved_sources> with Citations"]

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "CareerIntelix AI Copilot",
+  "version": "2.1.0",
+  "description": "User-triggered job description extractor and deterministic fit analyzer for CareerIntelix AI.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CareerIntelix AI Copilot"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "host_permissions": [
+    "http://localhost:5000/*",
+    "http://127.0.0.1:5000/*"
+  ]
+}

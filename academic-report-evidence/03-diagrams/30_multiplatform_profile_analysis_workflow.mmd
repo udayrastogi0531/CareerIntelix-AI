@@ -1,0 +1,8 @@
+flowchart LR
+  Res["Resume Claims"] --> Agg["Canonical Skill Dictionary Normalization"]
+  GH["GitHub Public Repos & READMEs"] --> Agg
+  LI["Consent-Verified LinkedIn PDF/Text\n(No Scraping Allowed)"] --> Agg
+  Int["Mock Interview & Milestone Evidence"] --> Agg
+  Agg --> Tier["Classify Provenance Tiers:\nmulti-source-evidenced | project-or-practice-backed | cross-reported | single-source"]
+  Tier --> Flags["Flag Claimed Skills Lacking Repository Evidence"]
+  Flags --> Save["Persist UnifiedProfileSnapshot"]

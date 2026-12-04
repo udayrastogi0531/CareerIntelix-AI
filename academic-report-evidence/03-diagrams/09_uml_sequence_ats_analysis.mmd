@@ -1,0 +1,20 @@
+sequenceDiagram
+  actor U as Candidate
+  participant FE as ResumeAnalyzerPage
+  participant API as AnalysisController
+  participant ATS as AtsEngine + JdParser
+  participant AI as Gemini AI Service
+  participant DB as MongoDB Analysis & Activity
+  U->>FE: Select Resume + Paste/Select JD -> Click Analyze
+  FE->>API: POST /api/analysis/resume/:resumeId
+  API->>DB: Verify ownership (userId) & load Resume
+  API->>ATS: parseJobDescription(jd) + computeAtsScore(resume, parsed)
+  ATS-->>API: Deterministic 0-100 Score, Breakdown & SHA-256 inputHash
+  API->>AI: generateAtsNarrative(resume, deterministicReport)
+  alt Gemini Available
+    AI-->>API: Validated Strengths, Improvements, Rewrites
+  else Gemini Unavailable / Quota Exhausted
+    AI-->>API: Explicit AI_* error status (no fake score)
+  end
+  API->>DB: Persist Analysis + Activity + Recompute User Stats
+  API-->>FE: Full Report + ai.available status

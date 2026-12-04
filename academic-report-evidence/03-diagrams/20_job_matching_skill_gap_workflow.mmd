@@ -1,0 +1,7 @@
+flowchart LR
+  JD["Job Description"] --> ParseJD["parseJobDescription()\nRequired/Preferred Skills & Req Rows"]
+  Res["Resume"] --> Collect["collectResumeSkills() + resumeLines()"]
+  ParseJD & Collect --> SetDiff["Set Operations:\nMatched = S_jd ∩ S_res\nGaps = S_jd - S_res"]
+  SetDiff --> MatchScore["Weighted Score:\nReq 0.55, Keywords 0.20, Pref 0.10,\nExp 0.10, Role 0.05"]
+  ParseJD & Collect --> ReqCov["Build Per-Requirement Evidence Table"]
+  SetDiff --> Lib["Map Gaps to RESOURCE_LIBRARY & PROJECT_IDEAS"]

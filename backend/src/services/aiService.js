@@ -5,7 +5,7 @@ import { extractSkills } from "../utils/skillDictionary.js";
 const genAI = new GoogleGenAI({ apiKey: env.geminiApiKey });
 const configuredModelName = normalizeModelName(env.geminiModel);
 const embeddingModelName = normalizeModelName(env.geminiEmbeddingModel || "gemini-embedding-001");
-const fallbackModelName = "models/gemini-2.5-flash";
+const fallbackModelName = "models/gemini-3.5-flash";
 const candidateModels = [configuredModelName, configuredModelName === fallbackModelName ? null : fallbackModelName].filter(Boolean);
 
 const baseInstruction = `You are the analysis layer of CareerIntelix AI.

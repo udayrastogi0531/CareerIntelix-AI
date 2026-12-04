@@ -19,9 +19,30 @@ jobs:
           node-version: "22.20.0"
           cache: "npm"
           cache-dependency-path: backend/package-lock.json
+      - name: Install Tesseract OCR engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - name: Run offline backend test suite
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://127.0.0.1:27017/careerintelix_ci
+          MONGODB_URI_STANDARD: ""
+          JWT_SECRET: ci-isolated-test-jwt-secret-0123456789
+          GEMINI_API_KEY: ci-isolated-offline-gemini-key
+          RESEND_API_KEY: ""
+          RESEND_FROM_EMAIL: ""
+          CLIENT_URL: http://localhost:5180
+        run: npm test
+      - name: Run deterministic academic evaluation
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://127.0.0.1:27017/careerintelix_ci
+          JWT_SECRET: ci-isolated-test-jwt-secret-0123456789
+          GEMINI_API_KEY: ci-isolated-offline-gemini-key
+        run: npm run evaluate:academic
 
   frontend-verify:
     runs-on: ubuntu-latest

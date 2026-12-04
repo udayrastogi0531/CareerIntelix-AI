@@ -38,7 +38,7 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   geminiApiKey: process.env.GEMINI_API_KEY,
-  geminiModel: process.env.GEMINI_MODEL || "models/gemini-2.5-flash",
+  geminiModel: process.env.GEMINI_MODEL || "models/gemini-3.5-flash-lite",
   geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001",
   geminiEmbeddingDim: Number(process.env.GEMINI_EMBEDDING_DIM || 0),
   clientUrl: process.env.CLIENT_URL || "http://localhost:5180",

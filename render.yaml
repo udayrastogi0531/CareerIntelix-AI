@@ -58,7 +58,7 @@ services:
       - key: LATEX_ALLOW_LOCAL
         value: "false"
       - key: GEMINI_MODEL
-        value: models/gemini-2.5-flash
+        value: models/gemini-3.5-flash-lite
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-001
       # OCR needs the Tesseract binary, which this native Node runtime cannot
@@ -67,3 +67,22 @@ services:
       # tesseract-ocr and remove this override to enable OCR.
       - key: OCR_ENABLED
         value: "false"
+
+  - type: web
+    name: careerintelix-latex
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: latex-compiler
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COMPILE_TOKEN
+        sync: false
+      - key: TECTONIC_ONLY_CACHED
+        value: "true"
+      - key: LOG_RESPONSE
+        value: "true"

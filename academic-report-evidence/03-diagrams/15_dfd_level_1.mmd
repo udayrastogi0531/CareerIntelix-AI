@@ -1,0 +1,13 @@
+flowchart TB
+  U["Candidate"] --> P1(("1.0 Auth & Profile"))
+  U --> P2(("2.0 Resume & TeX Studio"))
+  U --> P3(("3.0 ATS & Job Match"))
+  U --> P4(("4.0 Multiplatform Sync & Readiness"))
+  U --> P5(("5.0 Learning Roadmap & Tracker"))
+  U --> P6(("6.0 Interview & RAG Coach"))
+  P1 <--> D1[("users")]
+  P2 <--> D2[("resumes, versions")]
+  P3 <--> D3[("jobdescriptions, analyses, coverletters")]
+  P4 <--> D4[("github, linkedin, unified, readiness")]
+  P5 <--> D5[("learningroadmaps, jobapplications")]
+  P6 <--> D6[("interviewsessions, coachmessages, knowledgechunks")]

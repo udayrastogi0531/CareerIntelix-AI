@@ -1,0 +1,8 @@
+flowchart TD
+  Gen["Generate 5 Questions (2 Easy, 2 Medium, 1 Hard)"] --> Ans["Candidate Answers via Keyboard\nor Browser SpeechRecognition"]
+  Ans --> Eval["AI Rubric Evaluation (0-10 per question & overall)"]
+  Eval --> PerQ["Extract Strengths, Improvements & Overall Score"]
+  PerQ --> Improve{Candidate Submits\nImproved Answers?}
+  Improve -->|Yes| ReEval["Compare Old vs New Answers -> Score Delta & Summary"]
+  Improve -->|No| Save["Persist InterviewSession for History & Readiness"]
+  ReEval --> Save

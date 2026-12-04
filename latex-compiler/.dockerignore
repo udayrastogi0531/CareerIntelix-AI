@@ -1,0 +1,17 @@
+# The image only needs server.mjs and verify.mjs (explicit COPY). Everything else
+# is excluded so a stray local file can never leak into a build layer.
+*
+!server.mjs
+!verify.mjs
+
+# Explicitly never include these, even if the allow-list above changes.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/node_modules
+**/.git
+**/*.log
+**/*.pdf
+**/*.tex
+**/*.zip

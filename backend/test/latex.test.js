@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildLatexFromResume, escapeLatex, LATEX_TEMPLATES, renderTemplateSample } from "../src/services/latexTemplates.js";
-import { compileLatex, findLocalCompiler, validateLatexSource } from "../src/services/latexService.js";
+
+process.env.NODE_ENV = "test";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/latex_test";
+process.env.JWT_SECRET = "latex-test-secret-0123456789";
+process.env.GEMINI_API_KEY = "invalid-test-key";
+
+const { buildLatexFromResume, escapeLatex, LATEX_TEMPLATES, renderTemplateSample } = await import(
+  "../src/services/latexTemplates.js"
+);
+const { compileLatex, findLocalCompiler, validateLatexSource } = await import("../src/services/latexService.js");
 
 test("escapeLatex neutralises control characters exactly once", () => {
   const output = escapeLatex("C++ & Node.js_100% {ok} \\backslash ~caret^");

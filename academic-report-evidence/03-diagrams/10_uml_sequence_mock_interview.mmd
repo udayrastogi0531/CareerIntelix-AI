@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor U as Candidate
+  participant FE as InterviewPage
+  participant API as InterviewController
+  participant AI as aiService
+  participant DB as InterviewSession
+  U->>FE: Choose Resume, Company, Role, Mode
+  FE->>API: POST /api/interviews/generate
+  API->>AI: generateInterviewQuestionsWithAI(resume, role, mode)
+  AI-->>API: Validated 5 Questions (Easy->Medium->Hard)
+  API->>DB: Save InterviewSession
+  U->>FE: Submit 5 Answers (Text or Web Speech Transcript)
+  FE->>API: POST /api/interviews/:id/evaluate
+  API->>AI: evaluateInterviewAnswersWithAI(questions, answers)
+  AI-->>API: overallScore (0-10), strengths, perQuestion rubric
+  API->>DB: Update Evaluation + Track Activity
+  API-->>FE: Render ScoreCircle & Per-Question Feedback

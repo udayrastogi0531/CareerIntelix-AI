@@ -1,0 +1,8 @@
+flowchart TB
+  UI["Frontend: React 18.3.1, Vite 5.4.21, Tailwind 3.4.13, Recharts 3.8, Framer Motion 12.38"]
+  API["Backend Runtime: Node.js 24.15 (min 22.20), Express 4.21.0, Helmet 8.0, Rate Limit 8.5"]
+  Data["Persistence: Mongoose 8.7.1, MongoDB / MongoMemoryServer 11.3, bcryptjs 2.4.3, JWT 9.0"]
+  Docs["Parsing & Typesetting: pdf-parse 1.1.1, pdfjs-dist 4.10.38, mammoth 1.12.0, @napi-rs/canvas, Tectonic 0.17.0, Tesseract"]
+  LLM["Generative AI: @google/generative-ai 0.21.0 (gemini-2.5-flash & text-embedding-004)"]
+  QA["Testing & CI: Node Test Runner (148 tests), Vitest 2.1.8 + RTL (9 tests), ESLint, GitHub Actions"]
+  UI --> API --> Data --> Docs --> LLM --> QA

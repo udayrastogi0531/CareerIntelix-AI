@@ -1,0 +1,7 @@
+flowchart LR
+  Routes["17 Route Modules\nauth, resumes, analysis, interviews,\njob/jobs, coach, knowledge, copilot,\ngithub, linkedin, intelligence,\nreadiness, roadmaps, latex, profile"] --> Ctrls["Controllers\nasyncHandler + input validation"]
+  Ctrls --> SvcCore["Core Services\nauthService, resumeService,\nprofileService, jobService, dashboardService"]
+  Ctrls --> SvcIntel["Intelligence Services\natsEngine, jdParser, jobMatchEngine,\ngithubService, linkedinService,\nintelligenceService, readinessService, roadmapService"]
+  Ctrls --> SvcAI["AI & Doc Services\naiService, knowledgeService,\ndocumentParser, ocrService, latexService"]
+  SvcCore & SvcIntel & SvcAI --> Models[("16 Mongoose Models")]
+  SvcIntel & SvcAI --> Utils["Utilities\nskillDictionary, ssrfGuard,\nurlValidator, emailSender"]

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getMongoHosts } from "../src/config/db.js";
+
+process.env.NODE_ENV = "test";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/dburi_test";
+process.env.JWT_SECRET = "dburi-test-secret-0123456789";
+process.env.GEMINI_API_KEY = "invalid-test-key";
+
+const { getMongoHosts } = await import("../src/config/db.js");
 
 test("credential-less host is parsed in full", () => {
   // Regression: a greedy regex read this host as "l", producing a bogus DNS

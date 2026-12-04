@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareerIntelix AI Copilot</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <div class="header">
+        <div class="brand-wrap">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand">CAREERINTELIX AI</span>
+        </div>
+        <div class="header-actions">
+          <span id="connectionBadge" class="badge">Disconnected</span>
+          <button id="openSidePanel" type="button" class="secondary icon-btn" title="Open Side Panel">Panel</button>
+          <button id="disconnectBtn" type="button" class="secondary icon-btn" style="display:none;" title="Disconnect Extension">Sign out</button>
+        </div>
+      </div>
+
+      <!-- Consumer Onboarding / Connect Flow (shown when disconnected) -->
+      <div id="connectCard" class="card">
+        <p class="status" style="margin:0;color:#e2e8f0;font-weight:600;">
+          Connect your CareerIntelix AI workspace to score active job postings against your saved resume.
+        </p>
+        <button id="connectAccountBtn" type="button" class="primary">Connect CareerIntelix Account →</button>
+        <label for="connectCodeInput">Paste Connection Key from Profile</label>
+        <div class="row">
+          <input id="connectCodeInput" type="password" placeholder="Paste one-time ciext_ connection code..." />
+          <button id="connectConfirmBtn" type="button" style="flex:0 0 88px;">Connect</button>
+        </div>
+      </div>
+
+      <!-- Primary Job Capture & Fit Workspace -->
+      <div id="workspaceCard" class="card">
+        <button id="extractBtn" type="button" class="primary">Extract Active Job Page</button>
+
+        <div>
+          <label for="resumeSelect">Target Resume</label>
+          <select id="resumeSelect">
+            <option value="">Connect account to load resumes...</option>
+          </select>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <label for="jobTitle">Job Title</label>
+            <input id="jobTitle" type="text" placeholder="Detected role title" />
+          </div>
+          <div>
+            <label for="companyName">Company</label>
+            <input id="companyName" type="text" placeholder="Detected company" />
+          </div>
+        </div>
+
+        <div>
+          <label for="jobDescription">Job Requirements Text</label>
+          <textarea id="jobDescription" rows="3" placeholder="Click Extract Active Job Page above or paste requirements..."></textarea>
+        </div>
+
+        <div class="row">
+          <button id="analyzeBtn" type="button">Analyze Match</button>
+          <button id="saveJobBtn" type="button" class="secondary">Save Job</button>
+        </div>
+      </div>
+
+      <!-- Deterministic Match Breakdown, Missing Skills & Actions -->
+      <div id="matchResultCard" class="card" style="display:none;">
+        <div class="score-row">
+          <span class="status" style="font-weight:700;color:#f8fafc;">Resume Fit Score</span>
+          <span id="matchScoreValue" class="score-pill">—</span>
+        </div>
+        <div id="missingSkillsBox" class="chips"></div>
+        <p id="recommendationsBox" class="status" style="margin:0;"></p>
+        <div class="row">
+          <button id="tailorResumeBtn" type="button" class="secondary">Tailor Resume →</button>
+          <button id="interviewHandoffBtn" type="button" class="secondary">Practice Interview →</button>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status">
+        ActiveTab only: captures job text strictly when you click Extract. Never auto-submits applications.
+      </div>
+
+      <!-- Collapsible Developer / Self-Hosted Configuration -->
+      <details id="devSettingsDrawer" class="card drawer">
+        <summary>Developer &amp; Self-Hosted Settings</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label for="apiBase">Approved API Origin (HTTPS or localhost dev)</label>
+            <input id="apiBase" type="url" value="http://localhost:5000/api" />
+          </div>
+          <div>
+            <label for="webBase">Web App Origin</label>
+            <input id="webBase" type="url" value="http://localhost:5180" />
+          </div>
+          <div>
+            <label for="extToken">Scoped Extension Token (Advanced)</label>
+            <input id="extToken" type="password" placeholder="ciext_..." />
+          </div>
+          <div class="row">
+            <button id="saveConfig" type="button" class="secondary">Save Config</button>
+            <button id="loadResumesBtn" type="button" class="secondary">Reload Resumes</button>
+          </div>
+        </div>
+      </details>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

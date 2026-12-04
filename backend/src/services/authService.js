@@ -1,3 +1,4 @@
+import axios from "axios";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
@@ -169,5 +170,131 @@ export const buildAuthResponse = (user) => {
     },
     token
   };
+};
+
+let cachedGoogleCerts = { keys: [], expiresAt: 0 };
+
+const getGoogleJwks = async (forceRefresh = false) => {
+  if (!forceRefresh && cachedGoogleCerts.keys.length && Date.now() < cachedGoogleCerts.expiresAt) {
+    return cachedGoogleCerts.keys;
+  }
+
+  const response = await axios.get("https://www.googleapis.com/oauth2/v3/certs", { timeout: 10000 });
+  const keys = Array.isArray(response.data?.keys) ? response.data.keys : [];
+  const maxAgeMatch = String(response.headers?.["cache-control"] || "").match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) * 1000 : 3600 * 1000;
+  cachedGoogleCerts = { keys, expiresAt: Date.now() + ttlMs };
+  return keys;
+};
+
+export const createOAuthState = ({ provider, redirectUri }) =>
+  jwt.sign(
+    {
+      purpose: "oauth_state",
+      provider,
+      redirectUri,
+      nonce: crypto.randomBytes(16).toString("hex")
+    },
+    env.jwtSecret,
+    { expiresIn: "10m" }
+  );
+
+export const verifyOAuthState = ({ state, provider }) => {
+  if (!state) {
+    throw createAuthError("Missing OAuth state parameter.", 400, "OAUTH_INVALID_STATE");
+  }
+  try {
+    const decoded = jwt.verify(String(state), env.jwtSecret);
+    if (decoded?.purpose !== "oauth_state" || decoded?.provider !== provider || !decoded?.redirectUri) {
+      throw new Error("Invalid state claims");
+    }
+    return decoded;
+  } catch {
+    throw createAuthError("OAuth sign-in session expired or is invalid. Please try again.", 400, "OAUTH_INVALID_STATE");
+  }
+};
+
+export const verifyGoogleIdToken = async (idToken, { jwks = null } = {}) => {
+  const token = String(idToken || "").trim();
+  if (!token) {
+    throw createAuthError("Missing Google ID token.", 401, "OAUTH_INVALID_TOKEN");
+  }
+
+  const decodedComplete = jwt.decode(token, { complete: true });
+  const kid = decodedComplete?.header?.kid;
+  const alg = decodedComplete?.header?.alg;
+  if (!kid || alg !== "RS256") {
+    throw createAuthError("Unsupported or malformed Google ID token.", 401, "OAUTH_INVALID_TOKEN");
+  }
+
+  let keys = Array.isArray(jwks) ? jwks : await getGoogleJwks(false);
+  let jwk = keys.find((k) => k.kid === kid);
+  if (!jwk && !Array.isArray(jwks)) {
+    keys = await getGoogleJwks(true);
+    jwk = keys.find((k) => k.kid === kid);
+  }
+  if (!jwk) {
+    throw createAuthError("Google signing key was not found.", 401, "OAUTH_INVALID_TOKEN");
+  }
+
+  const pem = crypto.createPublicKey({ key: jwk, format: "jwk" }).export({ type: "spki", format: "pem" });
+  let payload;
+  try {
+    payload = jwt.verify(token, pem, {
+      algorithms: ["RS256"],
+      issuer: ["https://accounts.google.com", "accounts.google.com"]
+    });
+  } catch (err) {
+    if (err?.name === "TokenExpiredError") {
+      throw createAuthError("Google ID token has expired.", 401, "OAUTH_TOKEN_EXPIRED");
+    }
+    throw createAuthError("Invalid Google ID token signature.", 401, "OAUTH_INVALID_TOKEN");
+  }
+
+  if (!env.googleClientId || payload.aud !== env.googleClientId) {
+    throw createAuthError("Google ID token audience mismatch.", 401, "OAUTH_AUDIENCE_MISMATCH");
+  }
+  if (!payload.email || payload.email_verified !== true || !payload.sub) {
+    throw createAuthError("Google account must have a verified email address.", 401, "OAUTH_EMAIL_UNVERIFIED");
+  }
+
+  return payload;
+};
+
+export const findOrLinkOAuthUser = async ({ provider, subjectId, email, name, picture = "" }) => {
+  const normalizedEmail = String(email || "").toLowerCase().trim();
+  if (!normalizedEmail) {
+    throw createAuthError("OAuth profile did not include an email address.", 400, "OAUTH_EMAIL_MISSING");
+  }
+
+  let user = await User.findOne({ email: normalizedEmail });
+  if (user) {
+    if (provider === "google") {
+      if (user.googleId && user.googleId !== subjectId) {
+        throw createAuthError("This email is already linked to a different Google account.", 409, "OAUTH_ACCOUNT_CONFLICT");
+      }
+      user.googleId = subjectId;
+    }
+    if (!user.isVerified) user.isVerified = true;
+    if (picture && !user.profile?.photoUrl) {
+      user.profile = { ...(user.profile?.toObject?.() || user.profile || {}), photoUrl: String(picture).trim() };
+    }
+    await user.save();
+    return { ...buildAuthResponse(user), isNewUser: false };
+  }
+
+  const randomPassword = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
+  const displayName = String(name || normalizedEmail.split("@")[0] || "CareerIntelix User").trim().slice(0, 80);
+  user = await User.create({
+    name: displayName,
+    email: normalizedEmail,
+    password: randomPassword,
+    authProvider: provider,
+    googleId: provider === "google" ? subjectId : "",
+    isVerified: true,
+    profile: picture ? { photoUrl: String(picture).trim() } : {}
+  });
+
+  return { ...buildAuthResponse(user), isNewUser: true };
 };
 

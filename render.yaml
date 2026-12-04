@@ -13,7 +13,7 @@
 # is unreachable is reported as failed instead of going live and 500-ing.
 services:
   - type: web
-    name: skillsync-api
+    name: careerintelix-api
     runtime: node
     plan: free
     region: frankfurt
@@ -40,6 +40,8 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: ALLOWED_EXTENSION_IDS
+        sync: false
       # Transactional email. RESEND_FROM_EMAIL must be on a verified domain.
       - key: RESEND_API_KEY
         sync: false
@@ -57,6 +59,8 @@ services:
         value: "false"
       - key: GEMINI_MODEL
         value: models/gemini-2.5-flash
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
       # OCR needs the Tesseract binary, which this native Node runtime cannot
       # install. Scanned PDFs therefore answer 503 OCR_DISABLED instead of being
       # probed on every request. Deploy from a Docker image that includes

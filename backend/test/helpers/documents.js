@@ -85,13 +85,28 @@ export const buildPdf = ({
   return truncate > 0 ? buffer.subarray(0, Math.max(0, buffer.length - truncate)) : buffer;
 };
 
+let registeredScanFont = false;
+
 /**
  * A PDF that contains no text operators at all — only a full-page JPEG of
  * rendered text. This is what a scanned resume is: the text layer is empty and
  * only OCR can recover the content.
  */
 export const buildScannedPdf = async ({ lines = ["ADA LOVELACE", "Backend Engineer"], pages = 1 } = {}) => {
-  const { createCanvas } = await import("@napi-rs/canvas");
+  const { createCanvas, GlobalFonts } = await import("@napi-rs/canvas");
+  // Minimal Linux CI hosts may have no system sans-serif fonts installed; register
+  // the standard LiberationSans font shipped with pdfjs-dist so test scans draw reliably.
+  if (!registeredScanFont && GlobalFonts && !GlobalFonts.has("CareerIntelixTestSans")) {
+    const [{ createRequire }, path] = await Promise.all([import("node:module"), import("node:path")]);
+    const require = createRequire(import.meta.url);
+    const fontPath = path.join(
+      path.dirname(require.resolve("pdfjs-dist/package.json")),
+      "standard_fonts",
+      "LiberationSans-Regular.ttf"
+    );
+    GlobalFonts.registerFromPath(fontPath, "CareerIntelixTestSans");
+    registeredScanFont = true;
+  }
   const width = 1224;
   const height = 1584;
 
@@ -112,7 +127,7 @@ export const buildScannedPdf = async ({ lines = ["ADA LOVELACE", "Backend Engine
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = "#000000";
-    ctx.font = "42px sans-serif";
+    ctx.font = '42px "CareerIntelixTestSans", sans-serif';
     lines.forEach((line, i) => ctx.fillText(line, 80, 140 + i * 70));
     const jpeg = canvas.toBuffer("image/jpeg", 0.92);
 

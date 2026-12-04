@@ -16,14 +16,14 @@ credentials only in the hosting provider's secret store or a local `.env` file.
 
 | Variable | Default | Why |
 | --- | --- | --- |
-| `PORT` | `5050` | Host usually injects this; keep it aligned with the frontend base URL. |
+| `PORT` | `5000` | Host usually injects this; keep it aligned with the frontend base URL. |
 | `CLIENT_URL` | `http://localhost:5180` | Exact CORS origin for the deployed frontend. |
 | `ALLOWED_ORIGINS` | empty | Comma-separated extra origins (preview deploys). Wildcards are rejected. |
 | `RESEND_API_KEY` | empty | Required for signup verification and password reset email. |
 | `RESEND_FROM_EMAIL` | empty | Must be a verified Resend domain, otherwise only the account owner receives mail. |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | Set to `true` only after a verified sender works, otherwise every new signup is locked out. |
 | `GEMINI_MODEL` | `models/gemini-2.5-flash` | Change only to a model your key can access. The free tier allows **20 generate requests per day per model** — roughly four full workflows — so production needs billing enabled or a paid key. |
-| `GEMINI_EMBEDDING_MODEL` | `text-embedding-004` | Used for coach retrieval; if unavailable the coach falls back to lexical retrieval and labels it. |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Used for coach retrieval; if unavailable the coach falls back to lexical retrieval and labels it. |
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime. |
 | `GEMINI_TIMEOUT_MS` | `45000` | Hard per-call timeout so a hung provider cannot hold a request open. |
 
@@ -125,7 +125,7 @@ To enable real delivery:
    you verified. Do not use `onboarding@resend.dev`.
 5. **Link targets.** The verification email links to `${CLIENT_URL}/verify-email?token=…`
    and password reset links to `${CLIENT_URL}/reset-password?token=…`. `CLIENT_URL` must be
-   the public frontend origin (for example `https://skillsync.vercel.app`), not
+   the public frontend origin (for example `https://careerintelix.vercel.app`), not
    `localhost`, or recipients land on a dead link.
 6. **Restart the API** and confirm the startup warning about `RESEND_FROM_EMAIL` is gone and the
    `[Email] sending …; from=n***@yourdomain` log line shows your domain (recipients are logged

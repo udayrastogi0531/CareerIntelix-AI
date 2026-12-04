@@ -1,0 +1,7 @@
+flowchart TD
+  Trigger["Target Role + Weekly Hours"] --> Sources["Collect Gaps from Job Match, Unified Profile & Readiness"]
+  Sources --> Rank["Prioritize High-Impact Missing Skills & Compute Week Windows"]
+  Rank --> Merge["Match Prior Active Roadmap Milestones by Canonical Skill"]
+  Merge --> Carry["Preserve Existing status, userConfirmed & evidenceNote"]
+  Carry --> Res["Attach Curated Free Resources & Mini-Project Ideas"]
+  Res --> Save["Save New Active LearningRoadmap & Update completionPercent"]

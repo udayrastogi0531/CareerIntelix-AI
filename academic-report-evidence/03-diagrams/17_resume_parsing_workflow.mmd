@@ -1,0 +1,9 @@
+flowchart TD
+  Upload["Upload File (PDF or DOCX <=8MB)"] --> Sig["Inspect File Magic Bytes\n(%PDF- or PK zip signature)"]
+  Sig -->|Invalid Signature| Reject400["HTTP 400 Invalid Signature"]
+  Sig -->|DOCX| Bomb["ZIP Central Directory Inspection\nCheck entry count & inflation ratio"]
+  Bomb -->|Exceeded| Reject422B["HTTP 422 DOCUMENT_TOO_COMPLEX"]
+  Bomb -->|Safe| Mammoth["Extract Text via mammoth"]
+  Sig -->|PDF| PdfParse["Extract Embedded Text Layer\nvia pdf-parse / pdfjs"]
+  PdfParse -->|Readable Text Found| Clean["Normalize Whitespace & Store parsedTextSource=text"]
+  PdfParse -->|Sparse / Image-Only PDF| OCR["Route to OCR Fallback Workflow"]

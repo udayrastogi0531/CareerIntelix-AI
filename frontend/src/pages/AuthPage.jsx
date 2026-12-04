@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import ErrorBanner from "../components/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
@@ -17,8 +17,10 @@ const scorePassword = (password = "") => {
 };
 
 const AuthPage = () => {
-  const { isAuthenticated, login, register } = useAuth();
+  const { isAuthenticated, login, register, setSession } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const oauthHandledRef = useRef(false);
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -39,6 +41,40 @@ const AuthPage = () => {
       .then((res) => setOauthProviders(res.data?.providers || []))
       .catch(() => setOauthProviders([]));
   }, []);
+
+  useEffect(() => {
+    const code = searchParams.get("code");
+    const state = searchParams.get("state");
+    const oauthError = searchParams.get("error");
+    if (oauthError) {
+      setError("Google Sign-In was cancelled or denied.");
+      return;
+    }
+    if (!code || !state || oauthHandledRef.current) return;
+    oauthHandledRef.current = true;
+    setLoading(true);
+    setError("");
+    api
+      .post("/auth/oauth/google/callback", { code, state })
+      .then(({ data }) => {
+        if (data?.token && data?.user) {
+          if (typeof setSession === "function") {
+            setSession(data.user, data.token);
+          } else {
+            localStorage.setItem("career_copilot_token", data.token);
+            localStorage.setItem("career_copilot_user", JSON.stringify(data.user));
+          }
+          navigate("/dashboard", { replace: true });
+        } else {
+          setError("OAuth login succeeded without an application session.");
+        }
+      })
+      .catch((err) => {
+        setError(err.response?.data?.message || "Google Sign-In failed.");
+        navigate("/auth", { replace: true });
+      })
+      .finally(() => setLoading(false));
+  }, [searchParams, navigate, setSession]);
 
   const passwordStrength = useMemo(() => scorePassword(form.password), [form.password]);
 

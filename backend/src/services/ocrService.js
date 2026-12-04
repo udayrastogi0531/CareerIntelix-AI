@@ -323,6 +323,10 @@ export const ocrPdf = async (
     throw new OcrError("OCR is disabled on this server.", "OCR_DISABLED", 503);
   }
 
+  // Validate OCR binary and language configuration before probing host tooling.
+  binary();
+  language();
+
   const probe = await probeOcrTooling();
   if (!probe.available) {
     throw new OcrError(

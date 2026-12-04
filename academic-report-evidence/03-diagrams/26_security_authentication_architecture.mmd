@@ -1,0 +1,7 @@
+flowchart TB
+  Req["Incoming Request"] --> Edge["Helmet CSP Headers + Strict CORS Allowlist"]
+  Edge --> Limits["Tiered Limiters: General 200/m, Auth 60/15m, Upload 15/15m, AI 60/15m"]
+  Limits --> AuthN["JWT Bearer Verification + SHA-256 Reset/Verify Tokens"]
+  AuthN --> Guards["Upload Magic-Bytes & Zip-Bomb Check | SSRF DNS IP Pinning"]
+  Guards --> AppSec["No dangerouslySetInnerHTML | escapeHtml Portfolio | http/https URI Check"]
+  AppSec --> Tenant["All DB Queries Filter on userId == req.user.id"]

@@ -1,3 +1,4 @@
+import { getServers as getDnsServers, setServers as setDnsServers } from "node:dns";
 import dns from "node:dns/promises";
 import net from "node:net";
 import mongoose from "mongoose";
@@ -93,6 +94,17 @@ const connectWithRetry = async (uri, maxRetries = 3) => {
 };
 
 export const connectDB = async () => {
+  if (env.nodeEnv !== "production") {
+    try {
+      const activeDns = getDnsServers();
+      if (!activeDns.length || activeDns.every((ip) => ip === "127.0.0.1" || ip === "::1")) {
+        setDnsServers(["1.1.1.1", "8.8.8.8"]);
+      }
+    } catch {
+      /* keep host default resolver */
+    }
+  }
+
   mongoose.connection.on("connected", () => {
     const dbName = mongoose.connection?.db?.databaseName || "unknown";
     console.log(`MongoDB connected (db=${dbName})`);

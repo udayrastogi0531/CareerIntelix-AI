@@ -1,0 +1,6 @@
+flowchart TB
+  Student["Candidate Role"] --> API["RBAC Express Platform"]
+  Mentor["Proposed: Faculty / Placement Advisor Portal"] -->|Scoped Share Token| API
+  API --> Queue["Proposed: Redis + BullMQ Worker Queue\n(Bulk OCR & Weekly Digest Emails)"]
+  API --> Judge["Proposed: Isolated Code Sandbox\n(Live Coding Interviews)"]
+  API --> DB[("MongoDB Core")]

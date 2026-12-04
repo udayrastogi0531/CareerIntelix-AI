@@ -65,6 +65,9 @@ before(async () => {
   const { port } = server.address();
 
   process.env.NODE_ENV = "test";
+  process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/latex_remote_test";
+  process.env.JWT_SECRET = "latex-remote-test-secret-0123456789";
+  process.env.GEMINI_API_KEY = "invalid-test-key";
   process.env.LATEX_COMPILE_URL = `http://127.0.0.1:${port}/compile`;
   process.env.LATEX_COMPILE_TOKEN = TOKEN;
 

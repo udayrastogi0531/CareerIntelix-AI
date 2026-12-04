@@ -1,0 +1,10 @@
+flowchart TB
+  U[("users")] --> DeleteCascade["profileService.deleteUserAccount(userId)"]
+  DeleteCascade -->|deleteMany userId| C1[("resumes & resumeversions")]
+  DeleteCascade -->|deleteMany userId| C2[("jobdescriptions & jobapplications")]
+  DeleteCascade -->|deleteMany userId| C3[("analyses & coverletters")]
+  DeleteCascade -->|deleteMany userId| C4[("interviewsessions & activities")]
+  DeleteCascade -->|deleteMany userId| C5[("coachmessages & knowledgechunks")]
+  DeleteCascade -->|deleteMany userId| C6[("github & linkedin snapshots")]
+  DeleteCascade -->|deleteMany userId| C7[("unifiedprofiles, readiness, roadmaps")]
+  DeleteCascade -->|deleteOne _id| U

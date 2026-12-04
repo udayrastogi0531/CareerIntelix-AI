@@ -1,0 +1,8 @@
+flowchart TD
+  Caller["Service Request (ATS Narrative, Coach, Copilot, Cover Letter, Interview, Readiness)"] --> San["untrusted(tag, value)\nEscape </untrusted_*> + Redact Emails"]
+  San --> Call["callJsonModel()\ngemini-2.5-flash temp=0.2 JSON"]
+  Call -->|Malformed JSON| Retry["Retry Attempt / Model Fallback"]
+  Retry -->|Provider Failure| Classify["classifyProviderFailure()\n429->AI_RATE_LIMITED, 401/403->AI_AUTH_FAILED"]
+  Call -->|JSON Parsed| Val["validateJsonSchema(payload, expectedShape)"]
+  Val -->|Shape Invalid| Err502["Throw AI_INVALID_RESPONSE (502)"]
+  Val -->|Valid Shape| Out["Return Verified Structured Output"]

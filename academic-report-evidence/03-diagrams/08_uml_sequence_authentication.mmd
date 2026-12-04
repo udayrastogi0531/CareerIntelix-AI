@@ -1,0 +1,18 @@
+sequenceDiagram
+  actor U as Candidate
+  participant FE as React Auth UI
+  participant API as Express Auth Controller
+  participant DB as MongoDB User
+  participant Email as Resend EmailSender
+  U->>FE: Submit Login / Register / Forgot Password
+  FE->>API: POST /api/auth/...
+  API->>DB: Query User by lower(email) or hashToken(token)
+  alt Signup or Forgot Password
+    API->>API: Generate random hex token + SHA-256 digest
+    API->>DB: Persist hashed token + expiry timestamp
+    API->>Email: Dispatch verification/reset link
+    API-->>FE: HTTP 200 Generic Non-Enumerating Message
+  else Login
+    API->>DB: Compare bcrypt password hash
+    API-->>FE: HTTP 200 Signed JWT + User Summary
+  end

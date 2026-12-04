@@ -1,0 +1,7 @@
+flowchart LR
+  Ext["Proposed: Chrome MV3 JD Clipper"] -->|Authorized Origin| API["CareerIntelix API Gateway"]
+  Browser["Candidate Browser"] --> API
+  API --> SSO["Proposed: GitHub / Google OAuth SSO"]
+  API --> Port["Proposed: Public Hosted /u/:slug Portfolios"]
+  API --> MultiCoach["Proposed: Multi-Thread Coach + PDF/DOCX KB Upload"]
+  API --> Vector[("Proposed: MongoDB Atlas $vectorSearch Index")]

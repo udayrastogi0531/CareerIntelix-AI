@@ -552,7 +552,7 @@ test("resume uploads reject spoofed, truncated and text-free files without side 
 
   const tmpCreated = (await fs.readdir(os.tmpdir())).filter((entry) => !tmpBefore.has(entry));
   assert.deepEqual(
-    tmpCreated.filter((entry) => /multer|latex-compile|upload|resume/i.test(entry)),
+    tmpCreated.filter((entry) => /multer|upload|resume|ocr|scan/i.test(entry)),
     [],
     "failed uploads must not leave staged files"
   );

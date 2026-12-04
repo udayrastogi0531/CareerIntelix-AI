@@ -1,0 +1,24 @@
+flowchart LR
+  User(["Candidate User"])
+  GitHub(["GitHub REST API"])
+  Gemini(["Google Gemini AI"])
+  TeX(["Tectonic Compiler"])
+  Resend(["Resend Email"])
+
+  subgraph Platform["CareerIntelix AI System Boundary"]
+    UC1["Register, Verify & Manage Profile"]
+    UC2["Author, Version & Compile LaTeX Resume"]
+    UC3["Upload PDF/DOCX & Run OCR Fallback"]
+    UC4["Run Deterministic ATS & Job Match"]
+    UC5["Track Applications & Draft Cover Letter"]
+    UC6["Import GitHub Repos & Consent LinkedIn PDF"]
+    UC7["View Unified Skill Graph & Career Readiness"]
+    UC8["Track Personalized Learning Roadmap"]
+    UC9["Complete Mock Interview & RAG Coaching"]
+  end
+
+  User --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9
+  UC1 -.-> Resend
+  UC2 -.-> TeX
+  UC6 -.-> GitHub
+  UC2 & UC4 & UC5 & UC7 & UC8 & UC9 -.-> Gemini

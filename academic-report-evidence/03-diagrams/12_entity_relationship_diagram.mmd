@@ -1,0 +1,17 @@
+erDiagram
+  USER ||--o{ RESUME : owns
+  RESUME ||--o{ RESUME_VERSION : versions
+  USER ||--o{ JOB_DESCRIPTION : saves
+  USER ||--o{ JOB_APPLICATION : tracks
+  USER ||--o{ ANALYSIS : executes
+  RESUME ||--o{ ANALYSIS : analyzed_in
+  USER ||--o{ COVER_LETTER : generates
+  USER ||--o{ INTERVIEW_SESSION : completes
+  USER ||--o{ ACTIVITY : logs
+  USER ||--o{ COACH_MESSAGE : chats
+  USER ||--o{ KNOWLEDGE_CHUNK : uploads
+  USER ||--o| GITHUB_PROFILE_SNAPSHOT : syncs
+  USER ||--o| LINKEDIN_PROFILE_SNAPSHOT : imports
+  USER ||--o{ UNIFIED_PROFILE_SNAPSHOT : synthesizes
+  USER ||--o{ CAREER_READINESS_ASSESSMENT : evaluates
+  USER ||--o{ LEARNING_ROADMAP : pursues

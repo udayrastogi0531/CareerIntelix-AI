@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph Tier1["Presentation Tier"]
+    SPA["React 18 SPA (25 Pages, Lazy Loaded)"]
+  end
+  subgraph Tier2["API Gateway & Security Tier"]
+    MW["CORS Allowlist -> Helmet -> Rate Limiters -> Auth JWT -> Magic Byte Check"]
+  end
+  subgraph Tier3["Application & Intelligence Tier"]
+    Det["Deterministic Engines (ATS, Match, Readiness, Roadmap, Skill Graph)"]
+    Doc["Document Pipeline (PDF, DOCX, OCR, TeX Generator)"]
+    AI["GenAI & Hybrid RAG Service (Gemini + Knowledge Retrieval)"]
+  end
+  subgraph Tier4["Persistence & External Providers"]
+    Mongo[("MongoDB 16 Collections")]
+    Ext["Gemini API | GitHub REST | Isolated Tectonic | Resend"]
+  end
+  SPA --> MW --> Det & Doc & AI
+  Det & Doc & AI --> Mongo
+  Doc & AI --> Ext

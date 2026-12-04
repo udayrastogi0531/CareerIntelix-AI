@@ -1,0 +1,7 @@
+flowchart TD
+  Gather["Gather Latest Signals: Resume/ATS (0.20), Job Match (0.25),\nSkill Graph (0.20), Projects/GitHub (0.15),\nProfile/LinkedIn (0.10), Interviews/Roadmap (0.10)"] --> Check{Applicable Dimensions >= 2?}
+  Check -->|No - Below 2| Guard["Return insufficientEvidence=true, overallScore=null\nList Excluded Dimensions"]
+  Check -->|Yes - 2 or more| Renorm["Renormalize Weights of Active Dimensions to Sum = 1.0000"]
+  Renorm --> Weighted["overallScore = Round(Sum(score_i * normWeight_i))"]
+  Weighted --> AIExp["Optional Gemini Executive Summary (Read-Only on Score)"]
+  AIExp --> Persist["Persist CareerReadinessAssessment"]

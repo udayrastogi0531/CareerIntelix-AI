@@ -1,0 +1,10 @@
+flowchart TD
+  Scan["Sparse / Image-Only PDF"] --> Flag{OCR_ENABLED == true?}
+  Flag -->|false| Err503["HTTP 503 OCR_DISABLED"]
+  Flag -->|true| Probe["Check Host Tesseract Binary"]
+  Probe -->|Missing| ErrBin["HTTP 503 OCR_UNAVAILABLE"]
+  Probe -->|Available| Ceiling["Enforce Max Page Ceiling\n& Clamp Canvas Allocation Bounds"]
+  Ceiling --> Raster["Rasterize Page Buffers via pdfjs + @napi-rs/canvas"]
+  Raster --> Tess["Invoke tesseract stdout with Sanitized Args\n(strict language whitelist)"]
+  Tess -->|Legible Text Found| Store["Store parsedText + parsedTextSource=ocr"]
+  Tess -->|No Text / Noise| Err422["HTTP 422 DOCUMENT_NO_TEXT"]

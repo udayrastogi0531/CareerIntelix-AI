@@ -1,0 +1,14 @@
+flowchart TD
+  Start([Start]) --> Auth[Authenticate & Onboard Experience Level]
+  Auth --> Choice{Resume Source?}
+  Choice -->|Build New| Builder[13-Section Builder / LaTeX Studio]
+  Choice -->|Existing File| Upload[Upload PDF/DOCX + Optional OCR]
+  Builder & Upload --> Target[Run ATS Scan & Target Job Match]
+  Target --> Sync[Import GitHub Repos & Consent LinkedIn PDF]
+  Sync --> Graph[Inspect Unified Canonical Skill Graph]
+  Graph --> Ready[Run 6-Dimension Career Readiness Engine]
+  Ready --> Gaps{Gaps Found?}
+  Gaps -->|Yes| Roadmap[Generate & Track Personalized Learning Roadmap]
+  Roadmap --> Coach[Consult Grounded RAG Career Coach & Mock Interview]
+  Gaps -->|Ready| Coach
+  Coach --> End([Apply & Track Status in Job Tracker])

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ChevronRight, Clock, Trash2, AlertCircle, BriefcaseBusiness } from "lucide-react";
+import { ChevronRight, Clock, Trash2, AlertCircle, BriefcaseBusiness, Bookmark, Send, MessageSquare, Award, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import ErrorBanner from "../components/ErrorBanner";
@@ -10,11 +10,11 @@ import EmptyState from "../components/EmptyState";
 const statuses = ["saved", "applied", "interviewing", "offered", "rejected"];
 
 const statusConfig = {
-  saved: { color: "slate", label: "Saved", icon: "🔖", bg: "bg-slate-500/20", border: "border-slate-400/30", text: "text-slate-100" },
-  applied: { color: "blue", label: "Applied", icon: "📨", bg: "bg-blue-500/20", border: "border-blue-400/30", text: "text-blue-100" },
-  interviewing: { color: "amber", label: "Interviewing", icon: "💬", bg: "bg-amber-500/20", border: "border-amber-400/30", text: "text-amber-100" },
-  offered: { color: "emerald", label: "Offered", icon: "🎉", bg: "bg-emerald-500/20", border: "border-emerald-400/30", text: "text-emerald-100" },
-  rejected: { color: "rose", label: "Rejected", icon: "❌", bg: "bg-rose-500/20", border: "border-rose-400/30", text: "text-rose-100" }
+  saved: { color: "slate", label: "Saved", Icon: Bookmark, bg: "bg-slate-500/20", border: "border-slate-400/30", text: "text-slate-100" },
+  applied: { color: "blue", label: "Applied", Icon: Send, bg: "bg-blue-500/20", border: "border-blue-400/30", text: "text-blue-100" },
+  interviewing: { color: "amber", label: "Interviewing", Icon: MessageSquare, bg: "bg-amber-500/20", border: "border-amber-400/30", text: "text-amber-100" },
+  offered: { color: "emerald", label: "Offered", Icon: Award, bg: "bg-emerald-500/20", border: "border-emerald-400/30", text: "text-emerald-100" },
+  rejected: { color: "rose", label: "Rejected", Icon: XCircle, bg: "bg-rose-500/20", border: "border-rose-400/30", text: "text-rose-100" }
 };
 
 // Records created before the richer status set used "interview" and "offer".
@@ -224,8 +224,11 @@ export default function JobTrackerPage() {
           >
             {/* Column Header */}
             <div className={`premium-card mb-4 flex items-center justify-between ${statusConfig[status].bg} border-t-2 ${statusConfig[status].border}`}>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">{statusConfig[status].icon}</span>
+              <div className="flex items-center gap-2.5">
+                {(() => {
+                  const StatusIcon = statusConfig[status].Icon;
+                  return <StatusIcon className={`h-5 w-5 shrink-0 ${statusConfig[status].text}`} />;
+                })()}
                 <div>
                   <p className={`font-bold ${statusConfig[status].text}`}>{statusConfig[status].label}</p>
                   <p className="text-xs text-slate-400">{jobs.filter((job) => job.status === status).length} items</p>
@@ -274,8 +277,9 @@ export default function JobTrackerPage() {
                         </p>
                       )}
                       {job.reminder_due && (
-                        <p className="rounded-md border border-amber-400/35 bg-amber-400/10 px-2 py-1 text-xs text-amber-100">
-                          ⏰ Follow-up due
+                        <p className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/35 bg-amber-400/10 px-2 py-1 text-xs text-amber-100">
+                          <Clock className="h-3.5 w-3.5 text-amber-300" />
+                          Follow-up due
                         </p>
                       )}
                       {job.follow_up_suggestion && (

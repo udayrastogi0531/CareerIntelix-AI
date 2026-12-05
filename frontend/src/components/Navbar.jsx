@@ -25,7 +25,7 @@ import { useAuth } from "../context/AuthContext";
 import { useOptionalTheme } from "../context/ThemeContext";
 import Breadcrumbs from "./Breadcrumbs";
 
-export default function Navbar({ onOpenSidebar, onOpenSearch, sidebarOpen = false }) {
+export default function Navbar({ onOpenSidebar, onOpenSearch, sidebarOpen = false, fullWidth = false }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [fallbackDark, setFallbackDark] = useState(true);
@@ -96,20 +96,20 @@ export default function Navbar({ onOpenSidebar, onOpenSearch, sidebarOpen = fals
   const ThemeIcon = activeTheme === "light" ? Sun : activeTheme === "system" ? Monitor : Moon;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/75 px-4 py-3 text-white backdrop-blur-xl md:px-6">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#080D18]/85 px-3 py-2.5 text-white backdrop-blur-xl sm:px-4 md:px-6 md:py-3">
+      <div className={`${fullWidth ? "w-full" : "mx-auto max-w-7xl"} flex min-w-0 items-center justify-between gap-2 sm:gap-3`}>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => onOpenSidebar?.()}
-            className="rounded-xl border border-cyan-500/30 p-2 text-cyan-200 transition hover:bg-white/5 md:hidden"
+            className="shrink-0 rounded-xl border border-cyan-500/30 p-2 text-cyan-200 transition hover:bg-white/5 md:hidden"
             aria-label="Toggle navigation menu"
           >
             {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
 
-          <Link to="/dashboard" className="flex items-center gap-2 md:hidden">
-            <span className="bg-gradient-to-r from-cyan-400 to-cyan-200 bg-clip-text font-heading text-base font-extrabold tracking-wide text-transparent">
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-1.5 md:hidden">
+            <span className="truncate bg-gradient-to-r from-cyan-400 to-cyan-200 bg-clip-text font-heading text-xs font-extrabold tracking-wide text-transparent sm:text-base">
               CareerIntelix AI
             </span>
           </Link>
@@ -117,7 +117,7 @@ export default function Navbar({ onOpenSidebar, onOpenSearch, sidebarOpen = fals
           <Breadcrumbs />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Link
             to="/dashboard"
             className="hidden rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-200 xl:inline-flex"

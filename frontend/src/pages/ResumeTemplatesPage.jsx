@@ -245,8 +245,8 @@ export default function ResumeTemplatesPage() {
             className="flex flex-col"
           >
             {/* Preview */}
-            <div className="rounded-t-xl border border-white/10 bg-white shadow-lg overflow-hidden mb-4">
-              <div className="transform scale-[0.6] origin-top-left h-96">
+            <div className="h-96 rounded-t-2xl border border-slate-700/80 bg-white shadow-lg overflow-hidden mb-4">
+              <div className="w-[166.67%] transform scale-[0.6] origin-top-left">
                 <TemplatePreview templateId={template.id} />
               </div>
             </div>
@@ -263,13 +263,13 @@ export default function ResumeTemplatesPage() {
                   to={`/builder?templateId=${template.id}`}
                   className="btn-glow flex-1 text-center text-sm"
                 >
-                  Use In Builder
+                  Use In Studio
                 </Link>
                 <Link
-                  to={`/studio?templateId=${template.id}`}
+                  to={`/latex?templateId=${template.id}`}
                   className="rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-2.5 text-center text-sm font-semibold text-cyan-200 hover:bg-cyan-500/20 transition"
                 >
-                  LaTeX Studio
+                  LaTeX Source
                 </Link>
               </div>
             </motion.div>

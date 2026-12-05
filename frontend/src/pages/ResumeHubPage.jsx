@@ -2,32 +2,32 @@ import { Link } from "react-router-dom";
 
 const cards = [
   {
-    title: "Build Resume",
-    description: "Create and edit your resume with structured sections.",
+    title: "AI Resume Studio",
+    description: "Overleaf-style split editor with live Tectonic PDF preview, design controls, and ATS diagnostics.",
     to: "/builder",
-    cta: "Open Builder"
-  },
-  {
-    title: "Upload Resume",
-    description: "Upload PDF or DOCX with drag-and-drop parsing.",
-    to: "/upload",
-    cta: "Open Upload"
-  },
-  {
-    title: "LaTeX Studio",
-    description: "Edit LaTeX source with a live compiled PDF preview, versions, and AI diffs.",
-    to: "/studio",
     cta: "Open Studio"
   },
   {
+    title: "Upload & OCR Resume",
+    description: "Safely upload a PDF or DOCX, inspect the original PDF and extracted fields, then Create, Merge, or Replace.",
+    to: "/resume-upload",
+    cta: "Upload Resume"
+  },
+  {
+    title: "LaTeX Source Studio",
+    description: "Edit raw LaTeX source with syntax highlighting, live compiled PDF preview, versions, and AI diffs.",
+    to: "/latex",
+    cta: "Open LaTeX Studio"
+  },
+  {
     title: "Templates",
-    description: "Choose visual style and customization presets.",
+    description: "Preview real Tectonic PDF templates and launch directly into the Studio.",
     to: "/templates",
     cta: "Browse Templates"
   },
   {
     title: "ATS Analysis",
-    description: "Run ATS checks and see score, issues, and suggestions.",
+    description: "Run deterministic ATS checks and inspect score breakdown, evidence, and keyword gaps.",
     to: "/ats",
     cta: "Analyze Resume"
   }

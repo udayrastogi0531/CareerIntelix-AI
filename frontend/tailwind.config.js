@@ -13,18 +13,21 @@ export default {
         "85": "0.85"
       },
       fontFamily: {
-        heading: ["Sora", "sans-serif"],
-        body: ["Manrope", "sans-serif"]
+        heading: ["Inter", "system-ui", "sans-serif"],
+        body: ["Inter", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"]
       },
       colors: {
-        ink: "#0A0F1C",
+        ink: "#080D18",
         panel: "#111827",
-        mint: "#2dd4bf",
-        ember: "#fb7185",
-        neon: "#22d3ee"
+        surface: "#1E293B",
+        mint: "#10B981",
+        ember: "#EF4444",
+        neon: "#22D3EE",
+        accent: "#2563EB"
       },
       boxShadow: {
-        panel: "0 20px 40px -20px rgba(34, 211, 238, 0.35)"
+        panel: "0 20px 44px -20px rgba(37, 99, 235, 0.28)"
       }
     }
   },

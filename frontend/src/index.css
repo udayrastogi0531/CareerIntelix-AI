@@ -1,34 +1,36 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Sora:wght@500;700&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: light dark;
-  --radius-card: 24px;
+  --radius-card: 20px;
   --pad-card: 24px;
   --section-gap: 16px;
-  --transition-base: 0.3s ease;
-  --surface-bg: #020617;
-  --surface-panel: rgba(15, 23, 42, 0.72);
-  --surface-card: rgba(255, 255, 255, 0.05);
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --text-primary: #f1f5f9;
+  --transition-base: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  --surface-bg: #080d18;
+  --surface-panel: rgba(17, 24, 39, 0.84);
+  --surface-card: rgba(17, 24, 39, 0.72);
+  --surface-elevated: rgba(30, 41, 59, 0.72);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
+  --accent-primary: #2563eb;
+  --accent-cyan: #22d3ee;
 }
 
 body.theme-light {
   color-scheme: light;
   --surface-bg: #f8fafc;
-  --surface-panel: rgba(255, 255, 255, 0.94);
-  --surface-card: rgba(255, 255, 255, 0.92);
-  --border-subtle: rgba(15, 23, 42, 0.1);
+  --surface-panel: rgba(255, 255, 255, 0.96);
+  --surface-card: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --border-subtle: #e2e8f0;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   background-color: #f8fafc !important;
   color: #0f172a !important;
-  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(14, 165, 233, 0.08), transparent 65%),
+  background-image: radial-gradient(ellipse 75% 40% at 50% -10%, rgba(37, 99, 235, 0.06), transparent 65%),
     linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
 }
 
@@ -96,19 +98,26 @@ body.theme-light .text-indigo-300 {
 }
 
 body.theme-light [class*="bg-slate-9"]:not(textarea),
-body.theme-light [class*="bg-[#0"] {
-  background-color: rgba(255, 255, 255, 0.9) !important;
+body.theme-light [class*="bg-slate-8"]:not(textarea),
+body.theme-light [class*="bg-[#0"],
+body.theme-light [class*="bg-[#111827"] {
+  background-color: rgba(255, 255, 255, 0.94) !important;
   border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
+body.theme-light [class*="bg-slate-8"]:not(.btn-glow):not(.bg-cyan-500) {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .border-slate-800,
+body.theme-light .border-slate-800\/90,
+body.theme-light .border-slate-800\/80,
+body.theme-light .border-slate-700,
 body.theme-light .border-white\/10,
 body.theme-light .border-white\/15,
 body.theme-light .border-white\/5 {
   border-color: rgba(15, 23, 42, 0.12) !important;
-}
-
-body.theme-light .bg-white\/5 {
-  background-color: rgba(15, 23, 42, 0.04) !important;
 }
 
 body.theme-light .btn-glow {
@@ -130,10 +139,10 @@ html {
 
 body {
   @apply min-h-screen bg-ink text-slate-100 font-body antialiased;
-  background-color: #070b14;
-  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.09), transparent 65%),
-    radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.07), transparent 42%),
-    linear-gradient(180deg, #070b14 0%, #0b1120 100%);
+  background-color: #080d18;
+  background-image: radial-gradient(ellipse 75% 42% at 50% -12%, rgba(37, 99, 235, 0.1), transparent 65%),
+    radial-gradient(circle at 86% 12%, rgba(34, 211, 238, 0.06), transparent 44%),
+    linear-gradient(180deg, #080d18 0%, #0d1424 100%);
   background-attachment: fixed;
   overflow-x: hidden;
   position: relative;
@@ -205,12 +214,12 @@ body > #root::before {
 }
 
 .glass {
-  @apply border border-white/10 bg-slate-900/75 backdrop-blur-xl;
-  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  @apply border border-slate-800/80 bg-[#111827]/85 backdrop-blur-xl;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .glass-soft {
-  @apply border border-white/10 bg-slate-900/55 backdrop-blur-lg;
+  @apply border border-slate-800/70 bg-[#111827]/65 backdrop-blur-lg;
 }
 
 .card {
@@ -220,19 +229,19 @@ body > #root::before {
 
 .premium-card {
   @apply card hover:border-cyan-400/35;
-  box-shadow: 0 16px 38px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .btn-glow {
-  @apply rounded-3xl bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-300 px-6 py-3 font-semibold text-slate-900 hover:scale-[1.02];
-  box-shadow: 0 14px 40px rgba(56, 189, 248, 0.35);
+  @apply rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 px-5 py-2.5 font-semibold text-slate-950 hover:brightness-105;
+  box-shadow: 0 10px 28px rgba(34, 211, 238, 0.25);
   position: relative;
   overflow: hidden;
   transition: all var(--transition-base);
 }
 
 .btn-glow:hover {
-  box-shadow: 0 16px 46px rgba(56, 189, 248, 0.48);
+  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.35);
 }
 
 .btn-glow::after {

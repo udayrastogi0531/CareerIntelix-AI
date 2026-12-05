@@ -1,5 +1,5 @@
-const CACHE_NAME = "careerintelix-shell-v2";
-const SHELL_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "careerintelix-shell-v3";
+const SHELL_ASSETS = ["/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -31,9 +31,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Always network-first for HTML navigation so fresh deploys load cleanly.
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).catch(() => caches.match("/"))
+      fetch(req).catch(() => caches.match(req))
     );
     return;
   }

@@ -150,7 +150,15 @@ const resumeSchema = new mongoose.Schema(
     parentResumeId: { type: mongoose.Schema.Types.ObjectId, ref: "Resume", default: null },
     targetRole: { type: String, trim: true, default: "" },
     targetCompany: { type: String, trim: true, default: "" },
-    sectionOrder: [{ type: String, trim: true }]
+    sectionOrder: [{ type: String, trim: true }],
+    designSettings: {
+      paperSize: { type: String, enum: ["letterpaper", "a4paper"], default: "letterpaper" },
+      fontSize: { type: String, enum: ["10pt", "11pt", "12pt"], default: "11pt" },
+      margin: { type: String, enum: ["0.5in", "0.65in", "0.7in", "0.75in", "0.85in"], default: "0.7in" },
+      lineSpacing: { type: String, enum: ["compact", "normal", "relaxed"], default: "normal" },
+      sectionSpacing: { type: String, enum: ["2pt", "3pt", "4pt", "6pt"], default: "3pt" },
+      accentColor: { type: String, trim: true, default: "" }
+    }
   },
   { timestamps: true }
 );

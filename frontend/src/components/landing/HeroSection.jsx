@@ -4,8 +4,10 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
+  Columns2,
   FileCheck2,
   FileSearch,
+  FileUp,
   Gauge,
   Mic,
   Puzzle,
@@ -14,6 +16,21 @@ import {
 } from "lucide-react";
 
 const SAMPLE_TABS = [
+  {
+    id: "studio",
+    label: "Resume Studio",
+    icon: Columns2,
+    badge: "Sample Preview · Split Editor + Tectonic PDF",
+    heading: "Overleaf-Style Dual-Pane Resume Workspace",
+    scoreLabel: "Sample Vector PDF Output",
+    scoreValue: "1 Page · Typeset",
+    metrics: [
+      { label: "Live Split Workspace", value: "42% Form / LaTeX Editor · 58% Vector PDF" },
+      { label: "Selectable PDF Export", value: "Tectonic LaTeX typesetting (not screenshots)" },
+      { label: "Safe Import & Versions", value: "Create New, Replace, or Merge with auto-snapshot" }
+    ],
+    note: "Previewed PDF matches downloaded PDF byte-for-byte with real canvas pagination."
+  },
   {
     id: "ats",
     label: "Deterministic ATS",
@@ -115,32 +132,33 @@ export default function HeroSection({ isAuthenticated }) {
           <span>Your Intelligent Career Operating System</span>
         </div>
 
-        <h1 className="font-heading text-4xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.35rem]">
-          Analyze, Tailor, and Practice with
-          <span className="mt-1 block bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
-            Evidence-First Career AI
+        <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
+          Build your resume.
+          <span className="mt-1 block bg-gradient-to-r from-cyan-300 via-sky-300 to-blue-400 bg-clip-text text-transparent">
+            Build your future.
           </span>
         </h1>
 
         <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
-          CareerIntelix AI connects resume engineering, deterministic ATS &amp; job match diagnostics,
+          CareerIntelix AI pairs an Overleaf-style LaTeX &amp; visual Resume Studio with deterministic ATS &amp; job match diagnostics,
           GitHub/LinkedIn synthesis, adaptive interviews, and personalized skill roadmaps inside one unified workspace.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center gap-3.5">
           <Link
-            to={isAuthenticated ? "/dashboard" : "/auth?mode=signup"}
+            to={isAuthenticated ? "/resume-upload" : "/auth?mode=signup"}
             className="btn-glow inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
           >
-            <span>{isAuthenticated ? "Open Command Center" : "Launch Free Workspace"}</span>
-            <ArrowRight className="h-4 w-4" />
+            <FileUp className="h-4 w-4" />
+            <span>{isAuthenticated ? "Upload Your Resume" : "Upload Your Resume"}</span>
           </Link>
-          <a
-            href="#pipeline"
-            className="inline-flex items-center gap-2 rounded-3xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-cyan-400/40 hover:bg-white/10"
+          <Link
+            to={isAuthenticated ? "/builder" : "/auth"}
+            className="inline-flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-400/45 hover:bg-slate-800"
           >
-            Explore Workflow
-          </a>
+            <span>{isAuthenticated ? "Open Resume Studio" : "Explore Career Workspace"}</span>
+            <ArrowRight className="h-4 w-4 text-cyan-400" />
+          </Link>
         </div>
 
         <div className="mt-8 flex flex-wrap gap-2">
@@ -172,7 +190,7 @@ export default function HeroSection({ isAuthenticated }) {
             </span>
           </div>
 
-          <div role="tablist" className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
+          <div role="tablist" className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {SAMPLE_TABS.map((tab) => {
               const Icon = tab.icon;
               const selected = tab.id === activeTabId;

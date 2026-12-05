@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertTriangle,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Download,
   FileCode,
+  FilePlus2,
+  FileUp,
   History,
   Loader2,
   Redo2,
@@ -15,12 +15,11 @@ import {
   Sparkles,
   Undo2,
   Wand2,
-  X,
-  ZoomIn,
-  ZoomOut
+  X
 } from "lucide-react";
 import { api } from "../api/client";
 import ErrorBanner from "../components/ErrorBanner";
+import PdfPreviewViewer from "../components/studio/PdfPreviewViewer";
 import { highlightLatexTokens } from "../lib/latexHighlight";
 
 const AI_ACTIONS = [
@@ -110,14 +109,11 @@ export default function LatexStudioPage() {
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("Saved");
   const [compiling, setCompiling] = useState(false);
+  const [compileStatusMessage, setCompileStatusMessage] = useState("");
   const [compileResult, setCompileResult] = useState(null);
   const [compileErrors, setCompileErrors] = useState([]);
   const [compileLog, setCompileLog] = useState("");
-  const [pdfUrl, setPdfUrl] = useState("");
-  const [previewKey, setPreviewKey] = useState(0);
-  const [page, setPage] = useState(1);
-  const [zoom, setZoom] = useState(100);
-  const [splitPct, setSplitPct] = useState(52);
+  const [splitPct, setSplitPct] = useState(44);
   const [versions, setVersions] = useState([]);
   const [showVersions, setShowVersions] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
@@ -283,15 +279,26 @@ export default function LatexStudioPage() {
       }
 
       setCompiling(true);
+      setCompileStatusMessage("Checking isolated compiler availability...");
       if (!silent) setError("");
       try {
-        const { data } = await api.post("/latex/compile", { source, resumeId, templateId });
+        try {
+          const { data: health } = await api.get("/latex/health", { timeout: 25000 });
+          if (health && !health.ok && health.remoteConfigured) {
+            setCompileStatusMessage("Waking up isolated document compiler...");
+          }
+        } catch {
+          // Compile path handles wake retries safely
+        }
+
+        setCompileStatusMessage("Compiling with Tectonic...");
+        const { data } = await api.post(
+          "/latex/compile",
+          { source, resumeId, templateId },
+          { timeout: 95000 }
+        );
         const blob = base64ToBlob(data.pdfBase64);
-        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
         setPdfBlob(blob);
-        setPdfUrl(URL.createObjectURL(blob));
-        setPreviewKey((key) => key + 1);
-        setPage(1);
         setCompileResult({
           pageCount: data.pageCount,
           engine: data.engine,
@@ -300,18 +307,16 @@ export default function LatexStudioPage() {
         });
         setCompileErrors([]);
         setCompileLog("");
+        setCompileStatusMessage("");
         lastCompiledSource.current = source;
         if (!silent) toast.success(`Compiled in ${(data.durationMs / 1000).toFixed(1)}s`);
         return data;
       } catch (err) {
         const payload = err.response?.data || {};
         setCompileResult(null);
-        if (pdfUrl) {
-          URL.revokeObjectURL(pdfUrl);
-          setPdfUrl("");
-        }
         setCompileErrors(payload.errors || []);
         setCompileLog(payload.log || "");
+        setCompileStatusMessage("");
         const message =
           payload.code === "LATEX_COMPILER_UNAVAILABLE" || payload.code === "LATEX_LOCAL_DISABLED"
             ? payload.message
@@ -325,7 +330,7 @@ export default function LatexStudioPage() {
         setCompiling(false);
       }
     },
-    [source, resumeId, templateId, pdfUrl]
+    [source, resumeId, templateId]
   );
 
   /* ------------------------------ split dragging --------------------------- */
@@ -547,11 +552,25 @@ export default function LatexStudioPage() {
 
   if (!resumes.length) {
     return (
-      <section className="mx-auto max-w-3xl py-10 text-white">
-        <h1 className="text-2xl font-bold">LaTeX Studio</h1>
-        <p className="mt-3 text-slate-300">
-          Create or import a resume first, then come back to edit its LaTeX source and compile a real PDF.
-        </p>
+      <section className="mx-auto max-w-3xl py-12 text-white">
+        <div className="premium-card space-y-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">LaTeX Resume Studio</p>
+          <h1 className="text-2xl font-bold">Start with a Resume First</h1>
+          <p className="text-sm text-slate-300">
+            Create or import a resume first, then open LaTeX Studio to edit source directly and compile real Tectonic PDFs.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link to="/resume-upload" className="btn-glow inline-flex items-center gap-2 text-xs">
+              <FileUp className="h-4 w-4" /> Upload PDF / DOCX
+            </Link>
+            <Link
+              to="/builder"
+              className="inline-flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              <FilePlus2 className="h-4 w-4 text-cyan-400" /> Open Resume Studio
+            </Link>
+          </div>
+        </div>
       </section>
     );
   }
@@ -730,70 +749,47 @@ export default function LatexStudioPage() {
         />
 
         {/* Preview pane */}
-        <div className="min-w-[280px] flex-1 rounded-2xl border border-white/10 bg-slate-900/60">
+        <div className="min-w-[280px] flex-1 flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2 text-xs text-slate-400">
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1} className="rounded border border-white/15 px-2 py-1 disabled:opacity-40">
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-              <span>
-                Page {page}
-                {compileResult?.pageCount ? ` / ${compileResult.pageCount}` : ""}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((value) => Math.min(compileResult?.pageCount || value + 1, value + 1))}
-                disabled={compileResult?.pageCount ? page >= compileResult.pageCount : false}
-                className="rounded border border-white/15 px-2 py-1 disabled:opacity-40"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-              <button type="button" onClick={() => setZoom((value) => Math.max(50, value - 10))} className="rounded border border-white/15 px-2 py-1">
-                <ZoomOut className="h-3.5 w-3.5" />
-              </button>
-              <span>{zoom}%</span>
-              <button type="button" onClick={() => setZoom((value) => Math.min(200, value + 10))} className="rounded border border-white/15 px-2 py-1">
-                <ZoomIn className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="flex items-center gap-2">
-              {compileResult && (
+              {compileResult ? (
                 <span className="text-emerald-300">
                   {compileResult.engine} · {(compileResult.durationMs / 1000).toFixed(1)}s · {(compileResult.bytes / 1024).toFixed(0)} KB
                 </span>
+              ) : (
+                <span>Last compiled {formatTime(lastCompiledSource.current ? resume?.lastCompiledAt : null)}</span>
               )}
+            </div>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => pdfBlob && downloadBlob(pdfBlob, `${resume?.title || "resume"}.pdf`, "application/pdf")}
                 disabled={!pdfBlob}
-                className="flex items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/10 px-2 py-1 text-cyan-100 disabled:opacity-40"
+                className="flex items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1 text-cyan-100 disabled:opacity-40"
               >
                 <Download className="h-3.5 w-3.5" /> PDF
               </button>
               <button
                 type="button"
                 onClick={() => downloadBlob(source, `${resume?.title || "resume"}.tex`, "text/x-tex")}
-                className="flex items-center gap-1 rounded border border-white/15 px-2 py-1"
+                className="flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-slate-200 hover:bg-white/5"
               >
                 <Download className="h-3.5 w-3.5" /> .tex
               </button>
             </div>
           </div>
 
-          <div className="h-[70vh] overflow-hidden rounded-b-2xl bg-slate-800">
-            {pdfUrl ? (
-              <iframe
-                key={`${previewKey}-${page}-${zoom}`}
-                title="Compiled resume PDF"
-                src={`${pdfUrl}#page=${page}&zoom=${zoom}&toolbar=1`}
-                className="h-full w-full"
-              />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
-                <p>Compile to see the real PDF output.</p>
-                <p className="text-xs">Last compiled {formatTime(lastCompiledSource.current ? resume?.lastCompiledAt : null)}</p>
-              </div>
-            )}
+          <div className="h-[72vh] flex-1 overflow-hidden">
+            <PdfPreviewViewer
+              file={pdfBlob}
+              title={resume?.title ? `${resume.title}.pdf` : "Compiled LaTeX PDF"}
+              fileName={`${resume?.title || "resume"}.pdf`}
+              loading={compiling}
+              statusMessage={compileStatusMessage}
+              error={error}
+              onRetry={() => compile()}
+              onDownload={() => pdfBlob && downloadBlob(pdfBlob, `${resume?.title || "resume"}.pdf`, "application/pdf")}
+            />
           </div>
 
           {compileErrors.length > 0 && (

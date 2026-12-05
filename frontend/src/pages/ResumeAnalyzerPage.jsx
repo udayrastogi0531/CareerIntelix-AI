@@ -251,10 +251,21 @@ const ResumeAnalyzerPage = () => {
         {!loadingResumes && !resumes.length && (
           <EmptyState
             icon={FileSearch}
-            title="No resumes available"
-            description="Upload or build a resume first, then run ATS analysis to see your score and recommendations."
-            ctaLabel="Build a Resume"
-            href="/builder"
+            title="No resumes uploaded or created yet"
+            description="Upload an existing PDF/DOCX or open Resume Studio to start scoring your ATS compatibility and keyword coverage."
+            action={
+              <div className="flex flex-wrap justify-center gap-3">
+                <a href="/resume-upload" className="btn-glow px-5 py-2.5 text-xs font-semibold">
+                  Upload PDF / DOCX
+                </a>
+                <a
+                  href="/builder"
+                  className="rounded-2xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  Open Resume Studio
+                </a>
+              </div>
+            }
             className="mb-6"
           />
         )}
@@ -347,6 +358,18 @@ const ResumeAnalyzerPage = () => {
           )}
         </div>
       </motion.section>
+
+      {/* Unanalyzed Guidance Card */}
+      {!analyzing && !result && resumes.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-slate-800 bg-[#111827]/80 p-5 text-xs text-slate-300 space-y-2">
+          <p className="font-semibold text-cyan-300 uppercase tracking-wider text-[11px]">
+            Ready for Deterministic Scan
+          </p>
+          <p className="leading-relaxed">
+            Select a resume above and click <strong className="text-white">Trigger Analyzer Scan</strong>. Scores reflect deterministic keyword coverage, section structure, and measurable bullet strength — an unanalyzed or blank resume is never assigned a fabricated pass score.
+          </p>
+        </div>
+      )}
 
       {/* REAL-TIME SCANNING SIMULATOR */}
       <AnimatePresence>

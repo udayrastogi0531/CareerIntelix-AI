@@ -15,11 +15,19 @@ const PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntraile
 
 let server;
 let compileLatex;
+let probeRemoteCompilerHealth;
 let LatexCompileError;
 let seenAuth;
+let coldStartAttempts = 0;
 
 before(async () => {
   server = http.createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/healthz") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, engine: "tectonic" }));
+      return;
+    }
+
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
@@ -27,6 +35,15 @@ before(async () => {
     req.on("end", () => {
       seenAuth = req.headers.authorization || "";
       const { source } = JSON.parse(body || "{}");
+
+      if (String(source).includes("COLDSLEEP")) {
+        coldStartAttempts += 1;
+        if (coldStartAttempts === 1) {
+          res.writeHead(503, { "Content-Type": "text/plain" });
+          res.end("Service waking up");
+          return;
+        }
+      }
 
       if (!String(source).includes("\\documentclass")) {
         res.writeHead(400, { "Content-Type": "application/json" });
@@ -73,6 +90,7 @@ before(async () => {
 
   const module = await import("../src/services/latexService.js");
   compileLatex = module.compileLatex;
+  probeRemoteCompilerHealth = module.probeRemoteCompilerHealth;
   LatexCompileError = module.LatexCompileError;
 });
 
@@ -122,4 +140,15 @@ test("a non-PDF remote response is rejected", async () => {
     assert.equal(error.statusCode, 502);
     return true;
   });
+});
+
+test("remote cold-start 503 wakes /healthz and succeeds on retry", async () => {
+  coldStartAttempts = 0;
+  const result = await compileLatex(source("COLDSLEEP"));
+  assert.equal(coldStartAttempts, 2);
+  assert.equal(result.pdf.subarray(0, 5).toString("latin1"), "%PDF-");
+
+  const health = await probeRemoteCompilerHealth();
+  assert.equal(health.ok, true);
+  assert.equal(health.remote?.engine, "tectonic");
 });

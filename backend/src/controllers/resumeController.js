@@ -47,8 +47,13 @@ export const uploadResumePdfController = async (req, res, next) => {
       });
     }
 
-    const resume = await parseAndStoreResumeFile(req.user.id, req.params.resumeId, req.file);
-    return res.json({ success: true, resume });
+    const rawMode = String(req.body?.mode || "").trim().toLowerCase();
+    const mode = rawMode === "replace" ? "replace" : "merge";
+    const resume = await parseAndStoreResumeFile(req.user.id, req.params.resumeId, req.file, {
+      mode,
+      title: req.body?.title
+    });
+    return res.json({ success: true, mode, resume });
   } catch (error) {
     return next(error);
   }
@@ -63,20 +68,34 @@ export const uploadResumePdfDirectController = async (req, res, next) => {
       });
     }
 
-    let targetResumeId = req.body?.resumeId;
+    const rawMode = String(req.body?.mode || "").trim().toLowerCase();
+    const targetResumeId = req.body?.resumeId ? String(req.body.resumeId).trim() : "";
+    const mode = ["create", "replace", "merge"].includes(rawMode)
+      ? rawMode
+      : targetResumeId
+        ? "merge"
+        : "create";
 
-    if (!targetResumeId) {
-      const resumes = await listResumesByUser(req.user.id);
-      const latest = resumes?.[0];
-      if (latest?._id) {
-        targetResumeId = String(latest._id);
-      }
+    if ((mode === "replace" || mode === "merge") && !targetResumeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Select an existing resume when replacing or merging"
+      });
     }
 
-    // With no target, the service creates the resume only after the file parses,
-    // so a rejected upload leaves no empty record behind.
-    const resume = await parseAndStoreResumeFile(req.user.id, targetResumeId || null, req.file);
-    return res.status(201).json({ success: true, resume });
+    // With no target or explicit mode === "create", a brand-new resume record is
+    // created only after parsing succeeds so existing resumes are never overwritten.
+    const resume = await parseAndStoreResumeFile(
+      req.user.id,
+      mode === "create" ? null : targetResumeId,
+      req.file,
+      { mode, title: req.body?.title }
+    );
+    return res.status(mode === "create" ? 201 : 200).json({
+      success: true,
+      mode,
+      resume
+    });
   } catch (error) {
     return next(error);
   }

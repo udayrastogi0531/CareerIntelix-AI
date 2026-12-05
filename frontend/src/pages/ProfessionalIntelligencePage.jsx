@@ -355,7 +355,7 @@ export default function ProfessionalIntelligencePage() {
                               : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
                           }`}
                         >
-                          {entry.userConfirmed ? "✓ User Confirmed" : "Confirm Skill"}
+                          {entry.userConfirmed ? "Confirmed" : "Confirm Skill"}
                         </button>
                         <button
                           type="button"

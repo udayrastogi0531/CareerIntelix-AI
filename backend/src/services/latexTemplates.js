@@ -30,6 +30,39 @@ const TEMPLATE_FAMILY = {
   "compact-one-page": { size: "10pt", margin: "0.5in", spacing: "2pt", itemSep: "1pt", sans: true }
 };
 
+const VALID_PAPER_SIZES = new Set(["letterpaper", "a4paper"]);
+const VALID_FONT_SIZES = new Set(["10pt", "11pt", "12pt"]);
+const VALID_MARGINS = new Set(["0.5in", "0.65in", "0.7in", "0.75in", "0.85in"]);
+const VALID_SECTION_SPACINGS = new Set(["2pt", "3pt", "4pt", "6pt"]);
+const VALID_LINE_SPACINGS = {
+  compact: "1.0",
+  normal: "",
+  relaxed: "1.14"
+};
+const DEFAULT_SECTION_ORDER = [
+  "summary",
+  "skills",
+  "experience",
+  "projects",
+  "education",
+  "certifications",
+  "achievements"
+];
+
+export const sanitizeDesignSettings = (raw = {}) => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const result = {};
+  if (VALID_PAPER_SIZES.has(raw.paperSize)) result.paperSize = raw.paperSize;
+  if (VALID_FONT_SIZES.has(raw.fontSize)) result.fontSize = raw.fontSize;
+  if (VALID_MARGINS.has(raw.margin)) result.margin = raw.margin;
+  if (raw.lineSpacing in VALID_LINE_SPACINGS) result.lineSpacing = raw.lineSpacing;
+  if (VALID_SECTION_SPACINGS.has(raw.sectionSpacing)) result.sectionSpacing = raw.sectionSpacing;
+  if (typeof raw.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(raw.accentColor.trim())) {
+    result.accentColor = raw.accentColor.trim();
+  }
+  return result;
+};
+
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 
 /**
@@ -176,14 +209,23 @@ const achievementsBlock = (resume) =>
 /**
  * Build a complete, engine-agnostic LaTeX document from canonical resume data.
  */
-export const buildLatexFromResume = (resume = {}, templateId = DEFAULT_TEMPLATE_ID) => {
+export const buildLatexFromResume = (resume = {}, templateId = DEFAULT_TEMPLATE_ID, designOverrides = null) => {
   const family = TEMPLATE_FAMILY[templateId] || TEMPLATE_FAMILY[DEFAULT_TEMPLATE_ID];
   const template = LATEX_TEMPLATES.find((item) => item.id === templateId) || LATEX_TEMPLATES[0];
-  const accent = template.accent.replace("#", "");
+  const design = {
+    ...sanitizeDesignSettings(resume.designSettings),
+    ...sanitizeDesignSettings(designOverrides)
+  };
+  const docSize = design.fontSize || family.size;
+  const docMargin = design.margin || family.margin;
+  const docSpacing = design.sectionSpacing || family.spacing;
+  const paperOption = design.paperSize && design.paperSize !== "letterpaper" ? `,${design.paperSize}` : "";
+  const accentHex = (design.accentColor || template.accent).replace("#", "");
+  const lineSpread = VALID_LINE_SPACINGS[design.lineSpacing] || "";
 
   const parts = [];
-  parts.push(`\\documentclass[${family.size}]{article}`);
-  parts.push(`\\usepackage[margin=${family.margin}]{geometry}`);
+  parts.push(`\\documentclass[${docSize}${paperOption}]{article}`);
+  parts.push(`\\usepackage[margin=${docMargin}]{geometry}`);
   parts.push("\\usepackage{enumitem}");
   parts.push("\\usepackage{titlesec}");
   parts.push("\\usepackage{xcolor}");
@@ -192,7 +234,8 @@ export const buildLatexFromResume = (resume = {}, templateId = DEFAULT_TEMPLATE_
   parts.push("\\usepackage{parskip}");
   parts.push("\\usepackage[hidelinks]{hyperref}");
   if (family.sans) parts.push("\\renewcommand{\\familydefault}{\\sfdefault}");
-  parts.push(`\\definecolor{accent}{HTML}{${accent}}`);
+  if (lineSpread) parts.push(`\\linespread{${lineSpread}}`);
+  parts.push(`\\definecolor{accent}{HTML}{${accentHex}}`);
   parts.push("\\setlength{\\parindent}{0pt}");
   parts.push("\\pagestyle{empty}");
   parts.push("\\begin{document}");
@@ -205,29 +248,54 @@ export const buildLatexFromResume = (resume = {}, templateId = DEFAULT_TEMPLATE_
   const pushSection = (title, body) => {
     if (!body || !String(body).trim()) return;
     const header = sectionHeader(title)
-      .replace(/\{\{spacing\}\}/g, family.spacing)
+      .replace(/\{\{spacing\}\}/g, docSpacing)
       .replace("{{accent}}", "\\color{accent}");
     parts.push(header + body.replace(/\{\{itemSep\}\}/g, family.itemSep));
   };
 
-  if (clean(resume.summary)) {
-    pushSection("Professional Summary", `${escapeLatex(resume.summary)}\\par`);
+  const renderSection = (key) => {
+    if (key === "summary" && clean(resume.summary)) {
+      pushSection("Professional Summary", `${escapeLatex(resume.summary)}\\par`);
+    } else if (key === "skills") {
+      const skills = (resume.skills || []).map(clean).filter(Boolean);
+      if (skills.length) {
+        pushSection("Skills", `${skills.map((skill) => escapeLatex(skill)).join(" \\textbullet{} ")}\\par`);
+      }
+    } else if (key === "experience") {
+      pushSection("Experience", experienceBlock(resume));
+    } else if (key === "projects") {
+      pushSection("Projects", projectBlock(resume));
+    } else if (key === "education") {
+      pushSection("Education", educationBlock(resume));
+    } else if (key === "certifications") {
+      const certifications = certificationBlock(resume);
+      if (certifications) {
+        pushSection(
+          "Certifications",
+          `\\begin{itemize}[leftmargin=1.2em,itemsep=${family.itemSep}]\n${certifications}\n\\end{itemize}`
+        );
+      }
+    } else if (key === "achievements") {
+      const achievements = achievementsBlock(resume);
+      if (achievements) {
+        pushSection(
+          "Achievements",
+          `\\begin{itemize}[leftmargin=1.2em,itemsep=${family.itemSep}]\n${achievements}\n\\end{itemize}`
+        );
+      }
+    }
+  };
+
+  const requestedOrder = Array.isArray(resume.sectionOrder) && resume.sectionOrder.length
+    ? [
+        ...resume.sectionOrder.filter((key) => DEFAULT_SECTION_ORDER.includes(key)),
+        ...DEFAULT_SECTION_ORDER.filter((key) => !resume.sectionOrder.includes(key))
+      ]
+    : DEFAULT_SECTION_ORDER;
+
+  for (const key of requestedOrder) {
+    renderSection(key);
   }
-
-  const skills = (resume.skills || []).map(clean).filter(Boolean);
-  if (skills.length) {
-    pushSection("Skills", `${skills.map((skill) => escapeLatex(skill)).join(" \\textbullet{} ")}\\par`);
-  }
-
-  pushSection("Experience", experienceBlock(resume));
-  pushSection("Projects", projectBlock(resume));
-  pushSection("Education", educationBlock(resume));
-
-  const certifications = certificationBlock(resume);
-  if (certifications) pushSection("Certifications", `\\begin{itemize}[leftmargin=1.2em,itemsep=${family.itemSep}]\n${certifications}\n\\end{itemize}`);
-
-  const achievements = achievementsBlock(resume);
-  if (achievements) pushSection("Achievements", `\\begin{itemize}[leftmargin=1.2em,itemsep=${family.itemSep}]\n${achievements}\n\\end{itemize}`);
 
   parts.push("\\end{document}\n");
   return parts.join("\n");

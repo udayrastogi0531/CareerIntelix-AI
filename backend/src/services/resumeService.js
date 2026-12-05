@@ -6,7 +6,7 @@ import { Resume } from "../models/Resume.js";
 import { ResumeVersion } from "../models/ResumeVersion.js";
 import { normalizeSkill } from "../utils/skillDictionary.js";
 import { recomputeUserStats } from "./activityService.js";
-import { buildLatexFromResume } from "./latexTemplates.js";
+import { buildLatexFromResume, sanitizeDesignSettings } from "./latexTemplates.js";
 import { createResumeVersion } from "./resumeVersionService.js";
 import { DOCX_MIME, PDF_MIME, extractDocumentText } from "./documentParser.js";
 
@@ -32,7 +32,8 @@ const EDITABLE_FIELDS = [
   "awards",
   "sectionOrder",
   "targetRole",
-  "targetCompany"
+  "targetCompany",
+  "designSettings"
 ];
 
 const TEXT_LIMITS = {
@@ -53,6 +54,14 @@ const pickResumeFields = (payload = {}) => {
     if (field in TEXT_LIMITS) {
       const value = String(payload[field] ?? "").trim();
       result[field] = value.slice(0, TEXT_LIMITS[field]);
+      continue;
+    }
+
+    if (field === "designSettings") {
+      const cleaned = sanitizeDesignSettings(payload.designSettings);
+      if (cleaned && Object.keys(cleaned).length) {
+        result.designSettings = cleaned;
+      }
       continue;
     }
 
@@ -177,9 +186,45 @@ export const forkResumeForJob = async (userId, resumeId, { targetRole = "", comp
   return forked;
 };
 
-export const parseAndStoreResumeFile = async (userId, resumeId, file) => {
+const VALID_IMPORT_MODES = new Set(["create", "replace", "merge"]);
+
+const deriveSafeResumeTitle = (explicitTitle, originalFilename) => {
+  const custom = String(explicitTitle || "").trim();
+  if (custom) return custom.slice(0, 140);
+  const base = String(originalFilename || "")
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.(pdf|docx)$/i, "")
+    .replace(/[^a-zA-Z0-9\s._-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return base ? base.slice(0, 100) : "Imported Resume";
+};
+
+const mergeUniqueSkills = (existingSkills = [], incomingSkills = []) => {
+  const seen = new Set();
+  const merged = [];
+  for (const raw of [...existingSkills, ...incomingSkills]) {
+    const val = String(raw || "").trim();
+    if (!val) continue;
+    const key = val.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(val);
+    if (merged.length >= 100) break;
+  }
+  return merged;
+};
+
+export const parseAndStoreResumeFile = async (userId, resumeId, file, options = {}) => {
   const fileBuffer = file?.buffer;
   const mimeType = String(file?.mimetype || "").toLowerCase();
+  const requestedMode = String(options.mode || "").trim().toLowerCase();
+  const mode = VALID_IMPORT_MODES.has(requestedMode)
+    ? requestedMode
+    : resumeId
+      ? "merge"
+      : "create";
 
   if (!fileBuffer || !mimeType) {
     const err = new Error("Resume file is required");
@@ -191,11 +236,16 @@ export const parseAndStoreResumeFile = async (userId, resumeId, file) => {
     err.statusCode = 400;
     throw err;
   }
+  if ((mode === "replace" || mode === "merge") && !resumeId) {
+    const err = new Error("Select an existing resume when replacing or merging");
+    err.statusCode = 400;
+    throw err;
+  }
 
   // Ownership is checked before any parsing work is spent on the file. When no
-  // resume id is supplied the record is only created after a successful parse,
-  // so a rejected upload never leaves an empty resume behind.
-  const existing = resumeId ? await getResumeById(userId, resumeId) : null;
+  // resume id is supplied (or mode === "create") the record is only created after
+  // a successful parse, so a rejected upload never leaves an empty resume behind.
+  const existing = mode !== "create" && resumeId ? await getResumeById(userId, resumeId) : null;
 
   const parsed = await extractDocumentText({
     buffer: fileBuffer,
@@ -204,58 +254,96 @@ export const parseAndStoreResumeFile = async (userId, resumeId, file) => {
     maxBytes: 8 * 1024 * 1024
   });
   const parsedText = parsed.text;
-
   const extracted = extractStructuredResumeData(parsedText);
 
-  const resume = existing || new Resume({ userId, title: "Uploaded Resume", templateId: "ats-classic" });
+  if (existing) {
+    const hasContent = Boolean(
+      existing.parsedText ||
+        existing.summary ||
+        existing.fullName ||
+        existing.skills?.length ||
+        existing.experience?.length ||
+        existing.education?.length ||
+        existing.projects?.length ||
+        existing.latexSource
+    );
+    if (hasContent) {
+      await createResumeVersion(userId, existing, {
+        label: mode === "replace" ? "Before PDF replace" : "Before PDF merge",
+        reason: "import"
+      });
+    }
+  }
+
+  const resume =
+    existing ||
+    new Resume({
+      userId,
+      title: deriveSafeResumeTitle(options.title, file.originalname),
+      templateId: "ats-classic"
+    });
+
   resume.parsedText = parsedText;
   resume.parsedTextSource = parsed.ocr ? "ocr" : "text";
 
-  if (!resume.summary && extracted.summary) {
-    resume.summary = extracted.summary;
-  }
+  const nextSummary = extracted.summary || (parsedText ? parsedText.slice(0, 1000).trim() : "");
+  const nextExperience = extracted.experience.map((line) => ({
+    company: "",
+    role: "",
+    startDate: "",
+    endDate: "",
+    description: line
+  }));
+  const nextEducation = extracted.education.map((line) => ({
+    institution: line,
+    degree: "",
+    fieldOfStudy: "",
+    graduationYear: ""
+  }));
+  const nextProjects = extracted.projects.map((line) => ({
+    name: line,
+    description: "",
+    technologies: []
+  }));
 
-  if (!resume.summary && parsedText) {
-    resume.summary = parsedText.slice(0, 1000).trim();
-  }
-
-  if (!resume.email && extracted.email) {
-    resume.email = extracted.email;
-  }
-
-  if (!resume.phone && extracted.phone) {
-    resume.phone = extracted.phone;
-  }
-
-  if ((!resume.skills || !resume.skills.length) && extracted.skills.length) {
+  if (mode === "replace") {
+    if (options.title) resume.title = deriveSafeResumeTitle(options.title, file.originalname);
+    if (extracted.fullName) resume.fullName = extracted.fullName;
+    resume.summary = nextSummary;
+    resume.email = extracted.email || "";
+    resume.phone = extracted.phone || "";
     resume.skills = extracted.skills;
-  }
-
-  if ((!resume.experience || !resume.experience.length) && extracted.experience.length) {
-    resume.experience = extracted.experience.map((line) => ({
-      company: "",
-      role: "",
-      startDate: "",
-      endDate: "",
-      description: line
-    }));
-  }
-
-  if ((!resume.education || !resume.education.length) && extracted.education.length) {
-    resume.education = extracted.education.map((line) => ({
-      institution: line,
-      degree: "",
-      fieldOfStudy: "",
-      graduationYear: ""
-    }));
-  }
-
-  if ((!resume.projects || !resume.projects.length) && extracted.projects.length) {
-    resume.projects = extracted.projects.map((line) => ({
-      name: line,
-      description: "",
-      technologies: []
-    }));
+    resume.experience = nextExperience;
+    resume.education = nextEducation;
+    resume.projects = nextProjects;
+    resume.latexMode = "auto";
+  } else {
+    if (!resume.fullName && extracted.fullName) {
+      resume.fullName = extracted.fullName;
+    }
+    if (!resume.summary && nextSummary) {
+      resume.summary = nextSummary;
+    }
+    if (!resume.email && extracted.email) {
+      resume.email = extracted.email;
+    }
+    if (!resume.phone && extracted.phone) {
+      resume.phone = extracted.phone;
+    }
+    if (mode === "merge") {
+      resume.skills = mergeUniqueSkills(resume.skills, extracted.skills);
+    } else if ((!resume.skills || !resume.skills.length) && extracted.skills.length) {
+      resume.skills = extracted.skills;
+    }
+    if ((!resume.experience || !resume.experience.length) && nextExperience.length) {
+      resume.experience = nextExperience;
+    }
+    if ((!resume.education || !resume.education.length) && nextEducation.length) {
+      resume.education = nextEducation;
+    }
+    if ((!resume.projects || !resume.projects.length) && nextProjects.length) {
+      resume.projects = nextProjects;
+    }
   }
 
   if (resume.latexMode !== "manual" || !resume.latexSource) {
@@ -358,16 +446,25 @@ const extractStructuredResumeData = (text) => {
       return normalized.charAt(0).toUpperCase() + normalized.slice(1);
     });
 
-  const summary = plainText
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .find((line) => line.length > 40 && line.length < 320 && !line.includes("@"));
+  const lines = plainText.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const fullName = lines.find(
+    (line) =>
+      line.length >= 4 &&
+      line.length <= 50 &&
+      line.split(/\s+/).length >= 2 &&
+      line.split(/\s+/).length <= 4 &&
+      !/[@\d:/\\|]/.test(line) &&
+      !/^(resume|curriculum vitae|summary|experience|education|skills|projects)$/i.test(line)
+  );
+
+  const summary = lines.find((line) => line.length > 40 && line.length < 320 && !line.includes("@"));
 
   const experience = extractSectionLines(plainText, "experience");
   const education = extractSectionLines(plainText, "education");
   const projects = extractSectionLines(plainText, "projects");
 
   return {
+    fullName: fullName || "",
     email: emailMatch?.[0] || "",
     phone: phoneMatch?.[0] || "",
     summary: summary || "",

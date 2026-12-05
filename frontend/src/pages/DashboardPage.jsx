@@ -84,6 +84,19 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/resume-upload"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
+          >
+            <UploadCloud className="h-3.5 w-3.5" />
+            Upload PDF
+          </Link>
+          <Link
+            to="/builder"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/35 hover:text-white"
+          >
+            Resume Studio
+          </Link>
           <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-slate-950/60 p-1">
             <Calendar className="ml-2 h-3.5 w-3.5 text-cyan-300" />
             {RANGES.map((item) => (

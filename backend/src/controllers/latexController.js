@@ -1,6 +1,6 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { Resume } from "../models/Resume.js";
-import { compileLatex, getCompilerStatus, LatexCompileError } from "../services/latexService.js";
+import { compileLatex, getCompilerStatus, LatexCompileError, probeRemoteCompilerHealth } from "../services/latexService.js";
 import { LATEX_TEMPLATES, buildLatexFromResume } from "../services/latexTemplates.js";
 import {
   createResumeVersion,
@@ -25,6 +25,11 @@ const sanitizeLog = (log) =>
 
 export const latexTemplatesController = asyncHandler(async (req, res) => {
   res.json({ success: true, templates: LATEX_TEMPLATES, compiler: getCompilerStatus() });
+});
+
+export const latexHealthController = asyncHandler(async (req, res) => {
+  const probe = await probeRemoteCompilerHealth();
+  res.json({ success: true, ...probe });
 });
 
 export const compileLatexController = asyncHandler(async (req, res) => {

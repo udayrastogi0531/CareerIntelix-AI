@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import CommandPalette from "./components/CommandPalette";
@@ -61,7 +61,13 @@ const PageFallback = (
   </div>
 );
 
+const STUDIO_FULLWIDTH_PREFIXES = ["/builder", "/studio", "/latex"];
+const COACH_HIDDEN_PREFIXES = ["/builder", "/studio", "/latex", "/coach", "/interview"];
+
 const AppLayout = ({ children, onOpenSearch }) => {
+  const location = useLocation();
+  const isStudioFullWidth = STUDIO_FULLWIDTH_PREFIXES.some((prefix) => location.pathname.startsWith(prefix));
+  const hideFloatingCoach = COACH_HIDDEN_PREFIXES.some((prefix) => location.pathname.startsWith(prefix));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem("careerintelix_sidebar_collapsed") === "true";
@@ -92,24 +98,29 @@ const AppLayout = ({ children, onOpenSearch }) => {
         onCloseMobile={() => setMobileMenuOpen(false)}
         onOpenSearch={onOpenSearch}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         <Navbar
           sidebarOpen={mobileMenuOpen}
           onOpenSidebar={() => setMobileMenuOpen((prev) => !prev)}
           onOpenSearch={onOpenSearch}
+          fullWidth={isStudioFullWidth}
         />
         <motion.main
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-4 pb-24 pt-4 md:px-8 md:pb-12"
+          transition={{ duration: 0.25 }}
+          className={
+            isStudioFullWidth
+              ? "w-full flex-1 overflow-x-hidden px-2 pb-6 pt-2 sm:px-4"
+              : "mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-4 pb-24 pt-4 md:px-8 md:pb-12"
+          }
         >
-          <VerificationBanner />
+          {!isStudioFullWidth && <VerificationBanner />}
           <PageTransition>{children}</PageTransition>
         </motion.main>
       </div>
-      <FloatingCoach />
-      <MobileBottomNav />
+      {!hideFloatingCoach && <FloatingCoach />}
+      {!isStudioFullWidth && <MobileBottomNav />}
     </div>
   );
 };
@@ -151,7 +162,7 @@ const App = () => {
           path="/onboarding"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <OnboardingPage />
               </AppLayout>
             </ProtectedRoute>
@@ -162,7 +173,7 @@ const App = () => {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><DashboardPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -172,7 +183,7 @@ const App = () => {
           path="/resume"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><ResumeHubPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -182,7 +193,7 @@ const App = () => {
           path="/builder"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><ResumeBuilderPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -192,7 +203,17 @@ const App = () => {
           path="/upload"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
+                <Suspense fallback={PageFallback}><ResumeUploadPage /></Suspense>
+              </AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/resume-upload"
+          element={
+            <ProtectedRoute>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><ResumeUploadPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -202,7 +223,7 @@ const App = () => {
           path="/templates"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><ResumeTemplatesPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -212,7 +233,17 @@ const App = () => {
           path="/studio"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
+                <Suspense fallback={PageFallback}><LatexStudioPage /></Suspense>
+              </AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/latex"
+          element={
+            <ProtectedRoute>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><LatexStudioPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -222,7 +253,7 @@ const App = () => {
           path="/ats"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><ResumeAnalyzerPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -232,7 +263,7 @@ const App = () => {
           path="/job-match"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><JobMatchPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -242,7 +273,7 @@ const App = () => {
           path="/job-tracker"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><JobTrackerPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -252,7 +283,7 @@ const App = () => {
           path="/interview"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><InterviewPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -262,7 +293,7 @@ const App = () => {
           path="/coach"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><CareerCoachPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -272,7 +303,7 @@ const App = () => {
           path="/cover-letter"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><CoverLetterPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -282,7 +313,7 @@ const App = () => {
           path="/history"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={<div className="px-6 py-10 text-slate-300">Loading history...</div>}>
                   <HistoryPage />
                 </Suspense>
@@ -294,7 +325,7 @@ const App = () => {
           path="/profile"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><ProfilePage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -304,7 +335,7 @@ const App = () => {
           path="/github"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><GitHubIntelligencePage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -314,7 +345,7 @@ const App = () => {
           path="/linkedin"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><LinkedInIntelligencePage /></Suspense>
               </AppLayout>
             </ProtectedRoute>
@@ -344,7 +375,7 @@ const App = () => {
           path="/readiness"
           element={
             <ProtectedRoute>
-              <AppLayout>
+              <AppLayout onOpenSearch={() => setPaletteOpen(true)}>
                 <Suspense fallback={PageFallback}><CareerReadinessPage /></Suspense>
               </AppLayout>
             </ProtectedRoute>

@@ -25,7 +25,9 @@ const snapshotFields = [
   "parsedText",
   "latexSource",
   "templateId",
-  "latexMode"
+  "latexMode",
+  "sectionOrder",
+  "designSettings"
 ];
 
 const buildSnapshot = (resume) => {

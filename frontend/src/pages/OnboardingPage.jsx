@@ -423,7 +423,7 @@ export default function OnboardingPage() {
                               : "border-white/10 bg-white/5 text-slate-400 hover:border-cyan-500/20"
                           }`}
                         >
-                          {sk} {isSelected ? "✓" : "+"}
+                          {sk} {isSelected ? "· Selected" : "+ Add"}
                         </button>
                       );
                     })}
@@ -448,7 +448,7 @@ export default function OnboardingPage() {
                               : "border-white/10 bg-white/5 text-slate-400 hover:border-indigo-500/20"
                           }`}
                         >
-                          {ind} {isSelected ? "✓" : "+"}
+                          {ind} {isSelected ? "· Selected" : "+ Add"}
                         </button>
                       );
                     })}
@@ -509,7 +509,7 @@ export default function OnboardingPage() {
               disabled={saving}
               className="btn-glow text-xs font-bold uppercase tracking-wider px-6 py-3 disabled:opacity-50"
             >
-              {saving ? "Finalizing Profile..." : "Launch Mission Control ✓"}
+              {saving ? "Finalizing Profile..." : "Launch Mission Control"}
             </button>
           ) : (
             <button

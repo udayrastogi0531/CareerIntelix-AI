@@ -396,26 +396,96 @@ const parsePageCount = (log, pdfBuffer) => {
   return countMatch ? Number(countMatch[1]) : 0;
 };
 
+const getRemoteHealthUrl = () => {
+  if (!env.latexCompileUrl) return "";
+  try {
+    return new URL("/healthz", env.latexCompileUrl).toString();
+  } catch {
+    return "";
+  }
+};
+
+export const probeRemoteCompilerHealth = async ({ timeoutMs = 20000 } = {}) => {
+  const status = getCompilerStatus();
+  if (!env.latexCompileUrl) {
+    return { ok: status.mode === "local-sandboxed", ...status, latencyMs: 0 };
+  }
+  const healthUrl = getRemoteHealthUrl();
+  if (!healthUrl) {
+    return { ok: false, ...status, latencyMs: 0 };
+  }
+  const startedAt = Date.now();
+  try {
+    const response = await axios.get(healthUrl, { timeout: timeoutMs, maxRedirects: 0 });
+    return {
+      ok: response.status >= 200 && response.status < 300,
+      ...status,
+      latencyMs: Date.now() - startedAt,
+      remote: response.data || null
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      ...status,
+      latencyMs: Date.now() - startedAt,
+      error: error.code || error.message || "unreachable"
+    };
+  }
+};
+
+const postRemoteCompile = async (source) =>
+  axios.post(
+    env.latexCompileUrl,
+    { source },
+    {
+      timeout: env.latexTimeoutMs + 5000,
+      responseType: "arraybuffer",
+      maxContentLength: 10 * 1024 * 1024,
+      maxRedirects: 0,
+      headers: {
+        "Content-Type": "application/json",
+        ...(env.latexCompileToken ? { Authorization: `Bearer ${env.latexCompileToken}` } : {})
+      }
+    }
+  );
+
+const isRecoverableColdStartError = (error) => {
+  if (!error) return false;
+  if (!error.response) {
+    return ["ECONNABORTED", "ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", "EAI_AGAIN"].includes(error.code);
+  }
+  const status = error.response.status;
+  return [502, 503, 504].includes(status);
+};
+
 const compileWithRemoteService = async (source) => {
   if (!env.latexCompileUrl) {
     throw new LatexCompileError("No isolated LaTeX compiler is configured.", "LATEX_COMPILER_UNAVAILABLE", 503);
   }
 
   try {
-    const response = await axios.post(
-      env.latexCompileUrl,
-      { source },
-      {
-        timeout: env.latexTimeoutMs + 5000,
-        responseType: "arraybuffer",
-        maxContentLength: 10 * 1024 * 1024,
-        maxRedirects: 0,
-        headers: {
-          "Content-Type": "application/json",
-          ...(env.latexCompileToken ? { Authorization: `Bearer ${env.latexCompileToken}` } : {})
-        }
+    let response;
+    try {
+      response = await postRemoteCompile(source);
+    } catch (firstError) {
+      const rawFirst = firstError.response?.data ? Buffer.from(firstError.response.data).toString("utf8") : "";
+      let parsedFirst = null;
+      try {
+        parsedFirst = rawFirst ? JSON.parse(rawFirst) : null;
+      } catch {
+        parsedFirst = null;
       }
-    );
+      if (!parsedFirst?.error?.code && isRecoverableColdStartError(firstError)) {
+        const wake = await probeRemoteCompilerHealth({ timeoutMs: 25000 });
+        if (wake.ok) {
+          response = await postRemoteCompile(source);
+        } else {
+          throw firstError;
+        }
+      } else {
+        throw firstError;
+      }
+    }
 
     const buffer = Buffer.from(response.data);
     if (buffer.length < 5 || buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {

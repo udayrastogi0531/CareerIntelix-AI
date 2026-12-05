@@ -1,4 +1,4 @@
-# CareerIntelix AI 
+#                                CareerIntelix AI 
 
 <div align="center">
   
